@@ -8,6 +8,9 @@ TARGET_SCREEN_WIDTH := 3048
 TARGET_SCREEN_HEIGHT := 2032
 $(call inherit-product, vendor/custom/config/common_full_tablet_wifionly.mk)
 
+# Install the headphone programs during post-fs-data, before class hal starts.
+PRODUCT_PACKAGES += sheng-bose-import
+
 # DMS reads its speaker tuning from ODM on sheng.
 PRODUCT_COPY_FILES += \
     device/xiaomi/sheng/configs/audio/dax-default.xml:$(TARGET_COPY_OUT_ODM)/etc/dolby/dax-default.xml

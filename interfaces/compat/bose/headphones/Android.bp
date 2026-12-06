@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_binary {
+    name: "sheng-bose-import",
+    vendor: true,
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    srcs: ["import_programs.c"],
+    init_rc: ["sheng-bose-import.rc"],
+    shared_libs: ["libdl", "liblog", "libsqlite"],
+    required: ["sheng-bose-programs"],
+}
+
+prebuilt_etc {
+    name: "sheng-bose-programs",
+    vendor: true,
+    sub_dir: "dolby",
+    filename: "sheng-bose-programs.sql",
+    src: "programs.sql",
+}

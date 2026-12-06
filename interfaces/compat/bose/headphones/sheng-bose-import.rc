@@ -1,0 +1,10 @@
+service sheng-bose-import /vendor/bin/hw/sheng-bose-import
+    user media
+    group audio media
+    disabled
+    oneshot
+    timeout_period 15
+
+on post-fs-data
+    mkdir /data/vendor/dolby 0770 media media
+    exec_start sheng-bose-import
