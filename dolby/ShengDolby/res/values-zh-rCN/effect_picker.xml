@@ -12,7 +12,7 @@
     <string name="histen_unavailable">暂不可用</string>
     <string name="histen_unreadable">无法读取预热状态</string>
     <string name="histen_read_denied">无权限读取预热状态</string>
-    <string name="bose_program">K90 经典扬声器模式</string>
+    <string name="bose_program">K90 经典模式</string>
     <string name="bose_default">默认</string>
     <string name="bose_bass">低音增强</string>
     <string name="bose_clear_voice">清晰人声</string>

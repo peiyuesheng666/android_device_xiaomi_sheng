@@ -41,6 +41,11 @@ final class StockDms {
         send(effect, 10, profile);
         if (profile > 3 && getProfile(effect) == profile - 4) send(effect, 10, profile + 4);
     }
+    // Only BoseHeadphones resolves the surround-dependent wire ID and checks the native result.
+    static void requestBoseProfile(AudioEffect effect, int wireId) {
+        if (wireId < 8 || wireId > 14) throw new IllegalArgumentException("Unknown Bose wire profile");
+        send(effect, 10, wireId);
+    }
     static void resetProfile(AudioEffect effect, int profile) { send(effect, 12, profile); }
     static int[] getParameter(AudioEffect effect, int profile, int parameter) {
         return read(effect, 1, profile, parameter, parameter == GAINS ? 20 : 1);

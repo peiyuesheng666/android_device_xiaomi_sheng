@@ -16,7 +16,7 @@
     <string name="histen_unavailable">Temporarily unavailable</string>
     <string name="histen_unreadable">Cannot read warm-up status</string>
     <string name="histen_read_denied">Permission denied reading warm-up status</string>
-    <string name="bose_program">K90 Classic speaker preset</string>
+    <string name="bose_program">K90 Classic preset</string>
     <string name="bose_default">Default</string>
     <string name="bose_bass">Bass boost</string>
     <string name="bose_clear_voice">Clear voice</string>
