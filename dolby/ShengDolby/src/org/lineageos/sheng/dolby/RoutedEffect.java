@@ -25,6 +25,8 @@ final class RoutedEffect {
   private int cureGeneration;
   private boolean genericCure;
   private boolean classified;
+  private final HvsClassification hvsGrant = new HvsClassification();
+  private final HvsClassification hvsRevoke = new HvsClassification();
   private final HvsHeadphones wet = new HvsHeadphones();
   private final IntSupplier speakerLevel;
   private final Consumer<AudioEffect> watch;
@@ -50,6 +52,12 @@ final class RoutedEffect {
     if (!isHvs() || engine == null || !engine.hasControl())
       throw new IllegalStateException("HVS handle/control unavailable");
     return engine.getParameter(key, words);
+  }
+
+  private int writeHvsClassification(int value, HvsClassification history) {
+    return history.write(value, openedEndpoint.getInternalType(), openedEndpoint.getAddress(),
+        () -> engine.setParameter(HvsHeadphones.CLASSIFY, value), engine::getId,
+        engine::getParameter, message -> android.util.Log.w("ShengDolby", message));
   }
 
   private boolean matchesEndpoint(AudioDeviceAttributes next) {
@@ -138,7 +146,7 @@ final class RoutedEffect {
         throw new IllegalStateException("HVS headphone route or control changed");
       if (openedEndpoint.getInternalType() == AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP) {
         // SET_DEVICE can revoke a previous generic classification, even for the same mask.
-        if (engine.setParameter(HvsHeadphones.CLASSIFY, 1) != AudioEffect.SUCCESS)
+        if (writeHvsClassification(1, hvsGrant) != AudioEffect.SUCCESS)
           throw new IllegalStateException("HVS headset classification rejected");
         classified = true;
       }
@@ -200,8 +208,7 @@ final class RoutedEffect {
               throw new IllegalStateException("HVS disable rejected");
           } finally {
             // A new non-generic SET_DEVICE has already revoked the old classification.
-            if (classified && engine.setParameter(HvsHeadphones.CLASSIFY, 0) != AudioEffect.SUCCESS)
-              android.util.Log.w("ShengDolby", "HVS revoke rejected during route teardown");
+            if (classified) writeHvsClassification(0, hvsRevoke);
           }
         }
       } finally {
