@@ -3,6 +3,9 @@
 on property:sys.boot_completed=1
     write /sys/module/sheng_bootlog/parameters/boot_complete 1
 
+on property:vendor.post_boot.parsed=1
+    setprop vendor.powerhal.init 1
+
 service vendor.sheng-touch-report /vendor/bin/sheng-touch-report
     class hal
     user system

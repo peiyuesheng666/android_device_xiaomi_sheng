@@ -104,10 +104,10 @@ fi
 echo 0 > /sys/devices/system/cpu/cpu0/core_ctl/enable
 
 # Setting b.L scheduler parameters
-echo 95 95 > /proc/sys/walt/sched_upmigrate
-echo 85 85 > /proc/sys/walt/sched_downmigrate
-echo 100 > /proc/sys/walt/sched_group_upmigrate
-echo 85 > /proc/sys/walt/sched_group_downmigrate
+echo 55 75 > /proc/sys/walt/sched_downmigrate
+echo 65 85 > /proc/sys/walt/sched_upmigrate
+echo 65 > /proc/sys/walt/sched_group_downmigrate
+echo 80 > /proc/sys/walt/sched_group_upmigrate
 echo 1 > /proc/sys/walt/sched_walt_rotate_big_tasks
 echo 400000000 > /proc/sys/walt/sched_coloc_downmigrate_ns
 echo 16000000 16000000 16000000 16000000 16000000 16000000 16000000 5000000 > /proc/sys/walt/sched_coloc_busy_hyst_cpu_ns

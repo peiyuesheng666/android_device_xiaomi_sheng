@@ -1,2 +1,20 @@
 allow hal_power_default sysfs_goodix_touch:dir r_dir_perms;
 allow hal_power_default sysfs_goodix_touch:file rw_file_perms;
+
+# ADPF per-thread uclamp_min via sched_setattr across MLS-categorized apps and display/system services
+typeattribute hal_power_default mlstrustedsubject;
+allow hal_power_default self:capability sys_nice;
+allow hal_power_default appdomain:process { getsched setsched };
+allow hal_power_default surfaceflinger:process { getsched setsched };
+allow hal_power_default hal_graphics_composer_default:process { getsched setsched };
+allow hal_power_default system_server:process { getsched setsched };
+
+# Allow ThermalHAL callback delivery back into libperfmgr ThermalStateListener
+binder_call(hal_thermal_default, hal_power_default)
+
+# PowerHint sysfs nodes (CPU cpufreq dirs, KGSL GPU min_freq, LLCC/L3 bus_dcvs/devfreq)
+allow hal_power_default sysfs_devices_system_cpu:dir r_dir_perms;
+allow hal_power_default vendor_sysfs_kgsl:dir r_dir_perms;
+allow hal_power_default vendor_sysfs_kgsl:file rw_file_perms;
+allow hal_power_default vendor_sysfs_devfreq:dir r_dir_perms;
+allow hal_power_default vendor_sysfs_devfreq:file rw_file_perms;

@@ -155,6 +155,7 @@ TARGET_USERIMAGES_USE_F2FS := true
 
 # SEPolicy
 include device/qcom/sepolicy_vndr/SEPolicy.mk
+include device/lineage/sepolicy/libperfmgr/sepolicy.mk
 
 # System properties
 
