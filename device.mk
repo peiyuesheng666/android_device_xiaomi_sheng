@@ -143,7 +143,12 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/camerax-vendor-extensions.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/camerax-vendor-extensions.xml
 
+# Device-specific foreground policies for SurfaceFlinger and RenderEngine.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
+
 # Display
+$(call inherit-product, device/xiaomi/sheng/interfaces/compat/adreno32/product.mk)
 PRODUCT_PACKAGES += \
     sheng_snapdragon_color_libs_config
 
