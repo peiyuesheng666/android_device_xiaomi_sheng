@@ -1,6 +1,6 @@
 # 默认校时与联网检测
 
-设备树通过 FrameworkResOverlaySheng 将网络校时服务器设为
+设备树将 FrameworkResOverlaySheng 安装到 product，并将网络校时服务器设为
 `ntp://time.apple.com`。NTP 提供 UTC 时间；自动时区仍使用系统原有的检测机制。
 `properties/system.prop` 将首次启动的默认时区设为 `Asia/Shanghai`；
 后续启动加载已有持久属性，保留用户选择的时区。

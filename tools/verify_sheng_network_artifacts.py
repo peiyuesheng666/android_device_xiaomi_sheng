@@ -11,8 +11,8 @@ import tempfile
 MIUI = 'connect.rom.miui.com/generate_204'
 HICLOUD = 'connectivitycheck.platform.hicloud.com/generate_204'
 CHECKS = (
-    ('system/framework/framework-res.apk', 'odm/overlay/FrameworkResOverlaySheng.apk',
-     'odm', ('org.lineageos.overlay.sheng.framework', 'android', 'XiaomiFrameworkResOverlay'),
+    ('system/framework/framework-res.apk', 'product/overlay/FrameworkResOverlaySheng.apk',
+     'product', ('org.lineageos.overlay.sheng.framework', 'android', 'XiaomiFrameworkResOverlay'),
      {'array/config_ntpServers': ['ntp://time.apple.com']}),
     ('system/priv-app/NetworkStack/NetworkStack.apk',
      'product/overlay/NetworkStackResOverlaySheng.apk', 'product',
@@ -59,6 +59,10 @@ def verify(product, host, target_files=False):
         partition, filename = relative.split('/', 1)
         return product / (partition.upper() if target_files else partition) / filename
     results = []
+    legacy = artifact('odm/overlay/FrameworkResOverlaySheng.apk')
+    if legacy.exists():
+        results.append({'overlay': 'odm/overlay/FrameworkResOverlaySheng.apk',
+                        'error': 'Legacy ODM framework overlay remains; expected product only'})
     with tempfile.TemporaryDirectory(prefix='sheng-network-idmap-') as folder:
         for index, (target, overlay, policy, identity, expected) in enumerate(CHECKS):
             row = {'target': target, 'overlay': overlay}
