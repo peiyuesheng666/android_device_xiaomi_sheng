@@ -1,0 +1,11 @@
+{
+  "stock": "sheng OS3.0.303.0.WNXCNXM",
+  "source_path": "vendor/etc/clstc_config_library.xml",
+  "sha256": "81c3820c83a1dd92b6e5cd0ac40fdc9ad4cb11e5e220b434402b464707daeb0e",
+  "display_source": "product/etc/displayconfig/display_id_4630947038039379843.xml",
+  "imported_sections": [
+    "screenBrightnessMap",
+    "highBrightnessMode"
+  ],
+  "wcg_pixel_format": 22
+}

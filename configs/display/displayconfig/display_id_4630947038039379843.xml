@@ -1,9 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-    Load the Android 17 display-config path so auto-brightness debounce is
-    initialized. Keep the existing framework backlight curve and panel mapping;
-    measured panel nits/primaries are not available yet.
--->
+<?xml version='1.0' encoding='utf-8'?>
 <displayConfiguration>
     <name>sheng built-in display</name>
     <autoBrightness enabled="true">
@@ -26,4 +21,48 @@
         <brighteningThresholds><minimum>2.0</minimum></brighteningThresholds>
         <darkeningThresholds><minimum>2.0</minimum></darkeningThresholds>
     </ambientBrightnessChangeThresholdsIdle>
-</displayConfiguration>
+<screenBrightnessMap>
+        <point>
+            <value>0.001709819</value>
+            <nits>2.0</nits>
+        </point>
+        <point>
+            <value>0.49975574</value>
+            <nits>700.0</nits>
+        </point>
+        <point>
+            <value>1.0</value>
+            <nits>900.0</nits>
+        </point>
+    </screenBrightnessMap>
+    
+    <highBrightnessMode enabled="true">
+        
+        <transitionPoint>0.49975574</transitionPoint>
+        
+        <minimumLux>14501</minimumLux>
+        
+        <timing>
+            <timeWindowSecs>0</timeWindowSecs>
+            <timeMaxSecs>0</timeMaxSecs>
+            <timeMinSecs>0</timeMinSecs>
+        </timing>
+        
+        
+        
+        <thermalStatusLimit>critical</thermalStatusLimit>
+        
+        <allowInLowPowerMode>true</allowInLowPowerMode>
+        <minimumHdrPercentOfScreen>0</minimumHdrPercentOfScreen>
+        <sdrHdrRatioMap>
+            <point>
+                <sdrNits>2.0</sdrNits>
+                <hdrRatio>8.0</hdrRatio>
+            </point>
+            <point>
+                <sdrNits>900.0</sdrNits>
+                <hdrRatio>8.0</hdrRatio>
+            </point>
+        </sdrHdrRatioMap>
+    </highBrightnessMode>
+    </displayConfiguration>

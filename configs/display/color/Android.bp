@@ -4,12 +4,19 @@ prebuilt_etc {
     src: "snapdragon_color_libs_config.xml",
     filename: "snapdragon_color_libs_config.xml",
     vendor: true,
-    required: ["sheng_display_feature_default_config"],
+    required: ["sheng_display_feature_default_config", "sheng_clstc_config_library"],
 }
 
 prebuilt_etc {
     name: "sheng_display_feature_default_config",
     src: "df_default.xml",
     filename: "df_default.xml",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "sheng_clstc_config_library",
+    src: "clstc_config_library.xml",
+    filename: "clstc_config_library.xml",
     vendor: true,
 }

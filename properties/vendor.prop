@@ -176,6 +176,8 @@ ro.surface_flinger.supports_background_blur=1
 ro.surface_flinger.use_color_management=true
 ro.surface_flinger.use_content_detection_for_refresh_rate=true
 ro.surface_flinger.wcg_composition_dataspace=143261696
+# Preserve extended-range HDR buffers for the stock display HAL.
+ro.surface_flinger.wcg_composition_pixel_format=22
 vendor.gralloc.disable_ubwc=0
 vendor.gralloc.enable_logs=0
 # Native DMA heaps explicitly lend protected camera buffers to the required VMs.
