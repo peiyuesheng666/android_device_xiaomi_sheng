@@ -269,3 +269,7 @@ ro.vendor.audio.dolby.eq.half=true
 vendor.audio.sheng.offload_quad_coeff=true
 vendor.audio.sheng.offload_master_unity=true
 vendor.audio.sheng.dap_native_quad=true
+
+persist.vendor.fingerprint.sensor_type=side
+
+vendor.fingerprint.aidl.support=1
