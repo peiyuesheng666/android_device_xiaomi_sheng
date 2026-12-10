@@ -39,7 +39,8 @@ r12 临时验证中，固定竖屏应用的居中窗口从
 
 当前上游依据为 `DeviceConfigBootstrapValues.java` 第 34、71–116 行，
 框架 bool 定义为 `core/res/res/values/config.xml` 第 6756、6759 行。
-此版本的 framework-res 没有 overlayable 定义，ODM 预装策略允许现有 RRO
+FrameworkResOverlaySheng 安装到 product，随 ROM 的 framework 配置一同替换。
+此版本的 framework-res 没有 overlayable 定义，product 预装策略允许现有 RRO
 覆盖这两项；其他 ROM 仍需检查自身 overlayable 和 idmap 策略。
 
 ## 2026-11-21：默认未铺满实机复查（待修）

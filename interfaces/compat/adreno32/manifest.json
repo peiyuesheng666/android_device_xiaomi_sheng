@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+  "source_super_image": "/mnt/e/6/玩机资源/XiaomiPad6SPro12.4刷机资源/官方包/sheng_images_OS3.0.303.0.WNXCNXM_16.0/images/super.img",
+  "source_partition": "vendor",
+  "source_partition_image": "/tmp/sheng-303-vendor.img",
+  "source_partition_sha256": "91419bee49328c248d2a98aeb83f5e9b6f8268b933e386222835422f959839d9",
+  "byte_policy": "Unmodified stock files; no stripping or ELF patching.",
+  "files": [
+    {
+      "source_path": "/vendor/lib/egl/libEGL_adreno.so",
+      "path": "proprietary/vendor/lib/egl/libEGL_adreno.so",
+      "module": "sheng_adreno32_libEGL_adreno",
+      "size": 21248,
+      "sha256": "dbcf71ee3904883684c2881c12508cbe8a75bff95b4af49e8a1feec4ff41c46e",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libadreno_utils.so",
+        "libgsl.so",
+        "libcutils.so",
+        "libdl.so",
+        "libz.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/libGLESv2_adreno.so",
+      "path": "proprietary/vendor/lib/egl/libGLESv2_adreno.so",
+      "module": "sheng_adreno32_libGLESv2_adreno",
+      "size": 4287492,
+      "sha256": "f34cc3e473fe3043cf2fad979fb12c1eb28e53e2dee864f62ea0597257e57a64",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libadreno_utils.so",
+        "libgsl.so",
+        "libllvm-glnext.so",
+        "libcutils.so",
+        "libdl.so",
+        "libz.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/libGLESv1_CM_adreno.so",
+      "path": "proprietary/vendor/lib/egl/libGLESv1_CM_adreno.so",
+      "module": "sheng_adreno32_libGLESv1_CM_adreno",
+      "size": 188292,
+      "sha256": "b4926936654d9a17428a294e9e3f1859de398abbef5b3f3d535c53bf3b4bfaf4",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libgsl.so",
+        "libcutils.so",
+        "libdl.so",
+        "libz.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/eglSubDriverAndroid.so",
+      "path": "proprietary/vendor/lib/egl/eglSubDriverAndroid.so",
+      "module": "sheng_adreno32_eglSubDriverAndroid",
+      "size": 55412,
+      "sha256": "fe88c6dfeb93df6f2b2fbd26c39ba30b4a955ca4b0bac4ea06c65fd07342ef15",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libEGL_adreno.so",
+        "libcutils.so",
+        "libhardware.so",
+        "libgsl.so",
+        "libnativewindow.so",
+        "vendor.qti.hardware.display.mapper@2.0.so",
+        "vendor.qti.hardware.display.mapper@3.0.so",
+        "android.hardware.graphics.mapper@3.0.so",
+        "android.hardware.graphics.mapper@2.0.so",
+        "vendor.qti.hardware.display.mapper@4.0.so",
+        "android.hardware.graphics.mapper@4.0.so",
+        "libgralloc.qti.so",
+        "libgralloctypes.so",
+        "vendor.qti.hardware.display.mapperextensions@1.1.so",
+        "libhidlbase.so",
+        "libutils.so",
+        "libdl.so",
+        "libz.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/libq3dtools_esx.so",
+      "path": "proprietary/vendor/lib/egl/libq3dtools_esx.so",
+      "module": "sheng_adreno32_libq3dtools_esx",
+      "size": 1148368,
+      "sha256": "69720702b21f4e913390ed33f0300592ebbcfc4e563e92aa805eff256c5fe1ca",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "liblog.so",
+        "libz.so",
+        "libdl.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/libq3dtools_adreno.so",
+      "path": "proprietary/vendor/lib/egl/libq3dtools_adreno.so",
+      "module": "sheng_adreno32_libq3dtools_adreno",
+      "size": 218488,
+      "sha256": "25279f055d83fd5ce22ac7801db9d5c374facce7bd8e420a774da7e95550c81e",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "liblog.so",
+        "libgsl.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/egl/libVkLayer_ADRENO_qprofiler.so",
+      "path": "proprietary/vendor/lib/egl/libVkLayer_ADRENO_qprofiler.so",
+      "module": "sheng_adreno32_libVkLayer_ADRENO_qprofiler",
+      "size": 2239000,
+      "sha256": "31d2e61633194b5083e4e313321f558c48b47fa8ee615fbc305dcc4286bad18e",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "liblog.so",
+        "libz.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/hw/vulkan.adreno.so",
+      "path": "proprietary/vendor/lib/hw/vulkan.adreno.so",
+      "module": "sheng_adreno32_vulkan_adreno",
+      "size": 3277408,
+      "sha256": "e452ae9af7f5c0eab8d38e5d187633bb1d8994dcbd3da0aa0d4b9d9f8d28e459",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libadreno_utils.so",
+        "libgsl.so",
+        "libz.so",
+        "liblog.so",
+        "libllvm-glnext.so",
+        "libcutils.so",
+        "libhardware.so",
+        "vendor.qti.hardware.display.mapper@2.0.so",
+        "android.hardware.graphics.mapper@2.0.so",
+        "vendor.qti.hardware.display.mapper@3.0.so",
+        "android.hardware.graphics.mapper@3.0.so",
+        "vendor.qti.hardware.display.mapperextensions@1.1.so",
+        "libhidlbase.so",
+        "libutils.so",
+        "libnativewindow.so",
+        "vendor.qti.hardware.display.mapper@4.0.so",
+        "android.hardware.graphics.mapper@4.0.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libadreno_utils.so",
+      "path": "proprietary/vendor/lib/libadreno_utils.so",
+      "module": "sheng_adreno32_libadreno_utils",
+      "size": 73984,
+      "sha256": "8164594a5160cb968aee290867e2921c4c2ca5eeac6339f3d85b6c657e7fc5d0",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libgsl.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libgsl.so",
+      "path": "proprietary/vendor/lib/libgsl.so",
+      "module": "sheng_adreno32_libgsl",
+      "size": 2018652,
+      "sha256": "613c84c0cea7741faa7b9a8a8582615e2f1921f1a7cae6c88a6570a036cf6d5f",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "liblog.so",
+        "libz.so",
+        "libsync.so",
+        "libdmabufheap.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libllvm-glnext.so",
+      "path": "proprietary/vendor/lib/libllvm-glnext.so",
+      "module": "sheng_adreno32_libllvm_glnext",
+      "size": 916180,
+      "sha256": "5066cdd7327c3570c762106695b2c5a759123d86dda8186aa4cf56add63c982f",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libgsl.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libCB.so",
+      "path": "proprietary/vendor/lib/libCB.so",
+      "module": "sheng_adreno32_libCB",
+      "size": 2092820,
+      "sha256": "fb30062667e37d99379991e9bd7405593c750a922d6fb411af49c9197f2721fe",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "liblog.so",
+        "libgsl.so",
+        "libutils.so",
+        "libnativewindow.so",
+        "libvndksupport.so",
+        "libgralloc.qti.so",
+        "libgralloctypes.so",
+        "vendor.qti.hardware.display.mapper@4.0.so",
+        "android.hardware.graphics.mapper@4.0.so",
+        "vendor.qti.hardware.display.mapperextensions@1.0.so",
+        "vendor.qti.hardware.display.mapperextensions@1.1.so",
+        "libhidlbase.so",
+        "vendor.qti.hardware.display.mapper@3.0.so",
+        "android.hardware.graphics.mapper@3.0.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libOpenCL.so",
+      "path": "proprietary/vendor/lib/libOpenCL.so",
+      "module": "sheng_adreno32_libOpenCL",
+      "size": 118428,
+      "sha256": "d80572811fd83b6a2a214deb8657c3093b2a9c79bf7a5880e884c1b1c9fb8dc9",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "libvndksupport.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libadreno_app_profiles.so",
+      "path": "proprietary/vendor/lib/libadreno_app_profiles.so",
+      "module": "sheng_adreno32_libadreno_app_profiles",
+      "size": 624000,
+      "sha256": "4180d9f16a74db210d4efbff44731599dddcd8632f75e3d155c60bd4ca627f34",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libcutils.so",
+        "libhardware.so",
+        "libutils.so",
+        "libhidlbase.so",
+        "libhidlmemory.so",
+        "android.hidl.memory@1.0.so",
+        "vendor.qti.qspmhal@1.0.so",
+        "libdl.so",
+        "libz.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libkernelmanager.so",
+      "path": "proprietary/vendor/lib/libkernelmanager.so",
+      "module": "sheng_adreno32_libkernelmanager",
+      "size": 30016,
+      "sha256": "477f60a3da3d36079dbe09d547428b4ddcb53862bd6d8dbf02baa914fe0eb8ca",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libllvm-qgl.so",
+      "path": "proprietary/vendor/lib/libllvm-qgl.so",
+      "module": "sheng_adreno32_libllvm_qgl",
+      "size": 12043288,
+      "sha256": "d27587578559d9b8c71b3104201e04c84abb745b4b8e60e7803edff94093eb9a",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libgsl.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libkcl.so",
+      "path": "proprietary/vendor/lib/libkcl.so",
+      "module": "sheng_adreno32_libkcl",
+      "size": 3777416,
+      "sha256": "844c04ecea97e65dc3f0df5a1fe2cd5fd55a9b4ef1b4fca0fade2cf031369b79",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/libllvm-qcom.so",
+      "path": "proprietary/vendor/lib/libllvm-qcom.so",
+      "module": "sheng_adreno32_libllvm_qcom",
+      "size": 23790128,
+      "sha256": "e5ca6fdc3a1414b3abd71372b6e82ffed4f12f421f4d8a5cf17f3f538abdcd59",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "source_path": "/vendor/lib/vendor.qti.qspmhal@1.0.so",
+      "path": "proprietary/vendor/lib/vendor.qti.qspmhal@1.0.so",
+      "module": "sheng_adreno32_vendor_qti_qspmhal_1_0",
+      "size": 83472,
+      "sha256": "c843eb631391a263ffaa243f5c7ad124cbc89a703d0e17c4b5750b074d33f836",
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "needed": [
+        "libhidlbase.so",
+        "liblog.so",
+        "libutils.so",
+        "libcutils.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    }
+  ],
+  "reused_private_files": [
+    {
+      "source_path": "/vendor/lib/libgralloc.qti.so",
+      "provider": "libgralloc.qti",
+      "sha256": "e32d01492e1162a87b99fcdefb27f2f80a80423d5bc373cdfda8f0b900b28840"
+    },
+    {
+      "source_path": "/vendor/lib/libgrallocutils.so",
+      "provider": "libgrallocutils",
+      "sha256": "c25fbd5ec2e46f026d0427256703b807ef77a92720ed553fca3acd0e1fd4101b"
+    }
+  ],
+  "source_built_providers": [
+    "vendor.qti.hardware.display.mapper@2.0",
+    "vendor.qti.hardware.display.mapper@3.0",
+    "vendor.qti.hardware.display.mapper@4.0",
+    "vendor.qti.hardware.display.mapperextensions@1.0",
+    "vendor.qti.hardware.display.mapperextensions@1.1",
+    "android.hardware.graphics.mapper@4.0-impl-qti-display"
+  ],
+  "optional_runtime_names_absent_in_stock": [
+    "libkcl-directml.so",
+    "libkcl-vulkanml.so"
+  ],
+  "symlinks": [
+    {
+      "module": "sheng_adreno32_libEGL_adreno_alias",
+      "source_path": "/vendor/lib/libEGL_adreno.so",
+      "source_link_target": "egl/libEGL_adreno.so",
+      "source_link_target_sha256": "da945696ec74dcdacc929d7b410cda655ba8c661e2aa0e03ec71c45c4c15ddf1",
+      "installed_location": "lib/libEGL_adreno.so",
+      "symlink_target": "/vendor/lib/egl/libEGL_adreno.so"
+    },
+    {
+      "module": "sheng_adreno32_libGLESv2_adreno_alias",
+      "source_path": "/vendor/lib/libGLESv2_adreno.so",
+      "source_link_target": "egl/libGLESv2_adreno.so",
+      "source_link_target_sha256": "25810004efce712078a63626194460db4ad993587a4c95cb2cdc772fc7c85635",
+      "installed_location": "lib/libGLESv2_adreno.so",
+      "symlink_target": "/vendor/lib/egl/libGLESv2_adreno.so"
+    },
+    {
+      "module": "sheng_adreno32_libq3dtools_adreno_alias",
+      "source_path": "/vendor/lib/libq3dtools_adreno.so",
+      "source_link_target": "egl/libq3dtools_adreno.so",
+      "source_link_target_sha256": "38618786dbc8b1de4ee21c9f38579fcb3b68d3eb09ae2bea1795c99f800adcce",
+      "installed_location": "lib/libq3dtools_adreno.so",
+      "symlink_target": "/vendor/lib/egl/libq3dtools_adreno.so"
+    }
+  ]
+}

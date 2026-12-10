@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: Apache-2.0
+// Byte-identical sheng ARM32 stock audio closure.
+cc_defaults {
+    name: "sheng-audio32-prebuilt-defaults",
+    owner: "xiaomi",
+    vendor: true,
+    compile_multilib: "32",
+    strip: { none: true },
+    check_elf_files: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_lx_osal32",
+    stem: "liblx-osal",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["liblx-osal.so"],
+    shared_libs: [
+        "liblog",
+        "libdiag",
+        "libion",
+        "libpdmapper",
+        "libpdnotifier",
+        "libcutils",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_ar_acdb32",
+    stem: "libar-acdb",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libar-acdb.so"],
+    shared_libs: [
+        "sheng_lx_osal32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_ar_gpr32",
+    stem: "libar-gpr",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libar-gpr.so"],
+    shared_libs: [
+        "sheng_lx_osal32",
+        "libcutils",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_ar_gsl32",
+    stem: "libar-gsl",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libar-gsl.so"],
+    shared_libs: [
+        "sheng_lx_osal32",
+        "sheng_ar_acdb32",
+        "sheng_lx_ar_util32",
+        "sheng_ar_gpr32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_lx_ar_util32",
+    stem: "liblx-ar_util",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["liblx-ar_util.so"],
+    shared_libs: [
+        "liblog",
+        "sheng_lx_osal32",
+        "libxlog",
+        "libmisight",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_ats32",
+    stem: "libats",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libats.so"],
+    shared_libs: [
+        "sheng_lx_osal32",
+        "libutils",
+        "libcutils",
+        "libdiag",
+        "sheng_ar_gsl32",
+        "sheng_ar_acdb32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_agm32",
+    stem: "libagm",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libagm.so"],
+    shared_libs: [
+        "sheng_ar_gsl32",
+        "liblog",
+        "libcutils",
+        "sheng_lx_osal32",
+        "libaudioroute",
+        "sheng_ats32",
+        "libxlog",
+        "libmisight",
+        "libtinyalsa",
+        "libaudio_log_utils",
+        "libexpat",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_audio_primary_kalama32",
+    stem: "audio.primary.kalama",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["audio.primary.kalama.so"],
+    relative_install_path: "hw",
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libcutils",
+        "libaudioutils",
+        "libexpat",
+        "libhidlbase",
+        "libprocessgroup",
+        "libfmq",
+        "libutils",
+        "sheng_ar_pal32",
+        "sheng_audiocloudctrl32",
+        "sheng_gyro_fusion_interface32",
+        "libstagefright_foundation",
+        "libhardware_legacy",
+        "sheng_resampler32",
+        "sheng_mispowerop32",
+        "libtinyalsa",
+        "libxlog",
+        "sheng_agm32",
+        "libmisight",
+        "sheng_misfpsop32",
+        "sheng_pal_hidl_impl32",
+        "vendor.qti.hardware.pal@1.0",
+        "sheng_agm_hidl_impl32",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_ar_pal32",
+    stem: "libar-pal",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libar-pal.so"],
+    shared_libs: [
+        "sheng_ar_gsl32",
+        "liblog",
+        "libexpat",
+        "sheng_lx_osal32",
+        "libaudioroute",
+        "libcutils",
+        "libutilscallstack",
+        "sheng_agmclient32",
+        "libaudioroute_ext",
+        "libxlog",
+        "sheng_agm32",
+        "libhardware",
+        "sheng_peripheral_state32",
+        "libtinyalsa",
+        "libtinycompress",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_audiocloudctrl32",
+    stem: "libaudiocloudctrl",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libaudiocloudctrl.so"],
+    shared_libs: [
+        "liblog",
+        "libcutils",
+        "libtinyxml2",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_gyro_fusion_interface32",
+    stem: "gyro_fusion_interface",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["gyro_fusion_interface.so"],
+    relative_install_path: "hw",
+    shared_libs: [
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_mispowerop32",
+    stem: "libmispowerop",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libmispowerop.so"],
+    shared_libs: [
+        "liblog",
+        "libm",
+        "libdl",
+        "libc",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_misfpsop32",
+    stem: "libmisfpsop",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libmisfpsop.so"],
+    shared_libs: [
+        "liblog",
+        "libm",
+        "libdl",
+        "libc",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_pal_hidl_impl32",
+    stem: "vendor.qti.hardware.pal@1.0-impl",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["vendor.qti.hardware.pal@1.0-impl.so"],
+    shared_libs: [
+        "libhidlbase",
+        "sheng_hidltransport32",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libfmq",
+        "libhardware",
+        "libbase",
+        "vendor.qti.hardware.pal@1.0",
+        "sheng_ar_pal32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_agm_hidl_impl32",
+    stem: "vendor.qti.hardware.AGMIPC@1.0-impl",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["vendor.qti.hardware.AGMIPC@1.0-impl.so"],
+    shared_libs: [
+        "libhidlbase",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libhardware",
+        "libbase",
+        "sheng_ar_gsl32",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libutilscallstack",
+        "sheng_agm32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_agmclient32",
+    stem: "libagmclient",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libagmclient.so"],
+    shared_libs: [
+        "libhidlbase",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libhardware",
+        "libbase",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_resampler32",
+    stem: "libresampler",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libresampler.so"],
+    shared_libs: [
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_peripheral_state32",
+    installable: false,
+    stem: "libPeripheralStateUtils",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libPeripheralStateUtils.so"],
+    shared_libs: [
+        "sheng_minksocket_vendor32",
+        "liblog",
+        "libutils",
+        "libcutils",
+        "libbase",
+        "libminkdescriptor",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_minksocket_vendor32",
+    stem: "libminksocket_vendor",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libminksocket_vendor.so"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "sheng_qrtr32",
+        "libvmmem",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_qrtr32",
+    stem: "libqrtr",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libqrtr.so"],
+    shared_libs: [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_hidltransport32",
+    installable: false,
+    stem: "libhidltransport",
+    defaults: ["sheng-audio32-prebuilt-defaults"],
+    srcs: ["libhidltransport.so"],
+    shared_libs: [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}

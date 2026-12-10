@@ -81,12 +81,46 @@ def install_cacert_runtime(text):
     return text[:start] + section + text[end:]
 
 
+
+def attach_arm32_audio_runtime(text):
+    """Select stock ARM32 QTI audio/GPU runtimes without changing ARM64 clients."""
+    import re
+    mapping = {'liblx-osal': 'sheng_lx_osal32', 'libar-acdb': 'sheng_ar_acdb32', 'libar-gpr': 'sheng_ar_gpr32', 'libar-gsl': 'sheng_ar_gsl32', 'liblx-ar_util': 'sheng_lx_ar_util32', 'libats': 'sheng_ats32', 'libagm': 'sheng_agm32', 'audio.primary.kalama': 'sheng_audio_primary_kalama32', 'libar-pal': 'sheng_ar_pal32', 'libaudiocloudctrl': 'sheng_audiocloudctrl32', 'gyro_fusion_interface': 'sheng_gyro_fusion_interface32', 'libmispowerop': 'sheng_mispowerop32', 'libmisfpsop': 'sheng_misfpsop32', 'vendor.qti.hardware.pal@1.0-impl': 'sheng_pal_hidl_impl32', 'vendor.qti.hardware.AGMIPC@1.0-impl': 'sheng_agm_hidl_impl32', 'libagmclient': 'sheng_agmclient32', 'libresampler': 'sheng_resampler32', 'libPeripheralStateUtils': 'sheng_peripheral_state32', 'libminksocket_vendor': 'sheng_minksocket_vendor32', 'libqrtr': 'sheng_qrtr32', 'libhidltransport': 'sheng_hidltransport32'}
+    pattern = re.compile(r'(android_arm:\s*\{)(.*?)(\n        \},)', re.S)
+    changed = 0
+    def replace(match):
+        nonlocal changed
+        body = match.group(2)
+        for original, replacement in mapping.items():
+            changed += body.count('"' + original + '"')
+            body = body.replace('"' + original + '"', '"' + replacement + '"')
+        return match.group(1) + body + match.group(3)
+    # ARM32 paths belong to the independent device modules above. Keep the
+    # original ARM64 prebuilts, but do not create a second ARM32 installer.
+    for original in mapping:
+        marker = '    name: "' + original + '",'
+        if marker not in text:
+            continue
+        start = text.index(marker)
+        end = text.index('\n}\n', start) + 3
+        section = text[start:end]
+        section = re.sub(r'(android_arm:\s*\{)(.*?)(\n        \},)',
+                         lambda m: m.group(1) + '\n            enabled: false,'
+                         + re.sub(r'\n            enabled: (?:true|false),', '', m.group(2))
+                         + m.group(3), section, flags=re.S)
+        text = text[:start] + section + text[end:]
+    result = pattern.sub(replace, text)
+    if not changed and not any('"' + value + '"' in result for value in mapping.values()):
+        raise ValueError('No ARM32 QTI dependencies found in vendor declarations')
+    return result
+
+
 def postprocess_vendor(vendor: Path, *, qti_candidate=False):
     if qti_candidate:
         raise ValueError('The single-main QTI candidate failed teardown and cannot be selected; '
                          'qualify the separate bootstrap/payload before integration')
     bp = vendor/'Android.bp'
-    text = remove_qti_bootstrap_installer(bp.read_text())
+    text = attach_arm32_audio_runtime(remove_qti_bootstrap_installer(bp.read_text()))
     needle = '    name: "libar-gsl",\n'
     properties = ('    header_libs: ["libsheng_gsl_headers"],\n'
                   '    export_header_lib_headers: ["libsheng_gsl_headers"],\n')

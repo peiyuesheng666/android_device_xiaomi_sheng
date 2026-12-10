@@ -1,0 +1,385 @@
+// SPDX-License-Identifier: Apache-2.0
+// sheng-only, byte-identical ARM32 stock Adreno components.
+// Identities and extraction source are pinned by manifest.json.
+
+cc_defaults {
+    name: "sheng-adreno32-prebuilt-defaults",
+    owner: "xiaomi",
+    vendor: true,
+    compile_multilib: "32",
+    check_elf_files: true,
+    strip: { none: true },
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libEGL_adreno",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libEGL_adreno",
+    srcs: ["proprietary/vendor/lib/egl/libEGL_adreno.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "sheng_adreno32_libadreno_utils",
+        "sheng_adreno32_libgsl",
+        "libcutils",
+        "libdl",
+        "libz",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libGLESv2_adreno",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libGLESv2_adreno",
+    srcs: ["proprietary/vendor/lib/egl/libGLESv2_adreno.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "sheng_adreno32_libadreno_utils",
+        "sheng_adreno32_libgsl",
+        "sheng_adreno32_libllvm_glnext",
+        "libcutils",
+        "libdl",
+        "libz",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libGLESv1_CM_adreno",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libGLESv1_CM_adreno",
+    srcs: ["proprietary/vendor/lib/egl/libGLESv1_CM_adreno.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "sheng_adreno32_libgsl",
+        "libcutils",
+        "libdl",
+        "libz",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_eglSubDriverAndroid",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "eglSubDriverAndroid",
+    srcs: ["proprietary/vendor/lib/egl/eglSubDriverAndroid.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "sheng_adreno32_libEGL_adreno",
+        "libcutils",
+        "libhardware",
+        "sheng_adreno32_libgsl",
+        "libnativewindow",
+        "vendor.qti.hardware.display.mapper@2.0",
+        "vendor.qti.hardware.display.mapper@3.0",
+        "android.hardware.graphics.mapper@3.0",
+        "android.hardware.graphics.mapper@2.0",
+        "vendor.qti.hardware.display.mapper@4.0",
+        "android.hardware.graphics.mapper@4.0",
+        "libgralloc.qti",
+        "libgralloctypes",
+        "vendor.qti.hardware.display.mapperextensions@1.1",
+        "libhidlbase",
+        "libutils",
+        "libdl",
+        "libz",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libq3dtools_esx",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libq3dtools_esx",
+    srcs: ["proprietary/vendor/lib/egl/libq3dtools_esx.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "libz",
+        "libdl",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libq3dtools_adreno",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libq3dtools_adreno",
+    srcs: ["proprietary/vendor/lib/egl/libq3dtools_adreno.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "sheng_adreno32_libgsl",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libVkLayer_ADRENO_qprofiler",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libVkLayer_ADRENO_qprofiler",
+    srcs: ["proprietary/vendor/lib/egl/libVkLayer_ADRENO_qprofiler.so"],
+    relative_install_path: "egl",
+    shared_libs: [
+        "liblog",
+        "libz",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_vulkan_adreno",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "vulkan.adreno",
+    srcs: ["proprietary/vendor/lib/hw/vulkan.adreno.so"],
+    relative_install_path: "hw",
+    shared_libs: [
+        "sheng_adreno32_libadreno_utils",
+        "sheng_adreno32_libgsl",
+        "libz",
+        "liblog",
+        "sheng_adreno32_libllvm_glnext",
+        "libcutils",
+        "libhardware",
+        "vendor.qti.hardware.display.mapper@2.0",
+        "android.hardware.graphics.mapper@2.0",
+        "vendor.qti.hardware.display.mapper@3.0",
+        "android.hardware.graphics.mapper@3.0",
+        "vendor.qti.hardware.display.mapperextensions@1.1",
+        "libhidlbase",
+        "libutils",
+        "libnativewindow",
+        "vendor.qti.hardware.display.mapper@4.0",
+        "android.hardware.graphics.mapper@4.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libadreno_utils",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libadreno_utils",
+    srcs: ["proprietary/vendor/lib/libadreno_utils.so"],
+    shared_libs: [
+        "sheng_adreno32_libgsl",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libgsl",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libgsl",
+    srcs: ["proprietary/vendor/lib/libgsl.so"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "libz",
+        "libsync",
+        "libdmabufheap",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libllvm_glnext",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libllvm-glnext",
+    srcs: ["proprietary/vendor/lib/libllvm-glnext.so"],
+    shared_libs: [
+        "sheng_adreno32_libgsl",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libCB",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libCB",
+    srcs: ["proprietary/vendor/lib/libCB.so"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "sheng_adreno32_libgsl",
+        "libutils",
+        "libnativewindow",
+        "libvndksupport",
+        "libgralloc.qti",
+        "libgralloctypes",
+        "vendor.qti.hardware.display.mapper@4.0",
+        "android.hardware.graphics.mapper@4.0",
+        "vendor.qti.hardware.display.mapperextensions@1.0",
+        "vendor.qti.hardware.display.mapperextensions@1.1",
+        "libhidlbase",
+        "vendor.qti.hardware.display.mapper@3.0",
+        "android.hardware.graphics.mapper@3.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libOpenCL",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libOpenCL",
+    srcs: ["proprietary/vendor/lib/libOpenCL.so"],
+    shared_libs: [
+        "libcutils",
+        "libvndksupport",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libadreno_app_profiles",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libadreno_app_profiles",
+    srcs: ["proprietary/vendor/lib/libadreno_app_profiles.so"],
+    shared_libs: [
+        "libcutils",
+        "libhardware",
+        "libutils",
+        "libhidlbase",
+        "libhidlmemory",
+        "android.hidl.memory@1.0",
+        "sheng_adreno32_vendor_qti_qspmhal_1_0",
+        "libdl",
+        "libz",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libkernelmanager",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libkernelmanager",
+    srcs: ["proprietary/vendor/lib/libkernelmanager.so"],
+    shared_libs: [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libllvm_qgl",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libllvm-qgl",
+    srcs: ["proprietary/vendor/lib/libllvm-qgl.so"],
+    shared_libs: [
+        "sheng_adreno32_libgsl",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libkcl",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libkcl",
+    srcs: ["proprietary/vendor/lib/libkcl.so"],
+    shared_libs: [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_libllvm_qcom",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "libllvm-qcom",
+    srcs: ["proprietary/vendor/lib/libllvm-qcom.so"],
+    shared_libs: [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "sheng_adreno32_vendor_qti_qspmhal_1_0",
+    defaults: ["sheng-adreno32-prebuilt-defaults"],
+    stem: "vendor.qti.qspmhal@1.0",
+    srcs: ["proprietary/vendor/lib/vendor.qti.qspmhal@1.0.so"],
+    shared_libs: [
+        "libhidlbase",
+        "liblog",
+        "libutils",
+        "libcutils",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+}
+
+install_symlink {
+    name: "sheng_adreno32_libEGL_adreno_alias",
+    vendor: true,
+    installed_location: "lib/libEGL_adreno.so",
+    symlink_target: "/vendor/lib/egl/libEGL_adreno.so",
+}
+
+install_symlink {
+    name: "sheng_adreno32_libGLESv2_adreno_alias",
+    vendor: true,
+    installed_location: "lib/libGLESv2_adreno.so",
+    symlink_target: "/vendor/lib/egl/libGLESv2_adreno.so",
+}
+
+install_symlink {
+    name: "sheng_adreno32_libq3dtools_adreno_alias",
+    vendor: true,
+    installed_location: "lib/libq3dtools_adreno.so",
+    symlink_target: "/vendor/lib/egl/libq3dtools_adreno.so",
+}

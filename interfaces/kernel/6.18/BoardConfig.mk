@@ -23,7 +23,9 @@ TARGET_KERNEL_ADDITIONAL_FLAGS := -j4 \
     RUSTC_BOOTSTRAP=1 BINDGEN=$(SHENG_KERNEL_PREBUILTS)/clang-tools/linux-x86/bin/bindgen \
     PAHOLE=$(SHENG_KERNEL_PREBUILTS)/kernel-build-tools/linux_musl-x86/bin/pahole \
     KBUILD_GENDWARFKSYMS_STABLE=1 LOCALVERSION=
-BOARD_KERNEL_CMDLINE += sched_proxy_exec=0
+# SM8550 only permits AArch32 EL0 on a subset of its CPU cores.
+# Keep the kernel compatibility path enabled for the secondary ARM zygote.
+BOARD_KERNEL_CMDLINE += sched_proxy_exec=0 allow_mismatched_32bit_el0
 # build/make appends these after INTERNAL_RECOVERYIMAGE_ARGS. mkbootimg's last
 # --cmdline wins, including for a kernel-less Recovery sharing the boot kernel.
 # Recursive expansion retains the final common boot arguments without changing

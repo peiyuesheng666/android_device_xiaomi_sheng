@@ -1,0 +1,660 @@
+{
+  "byte_policy": "Stock ELF32 unmodified. HIDL interfaces reuse public generated modules, no duplicate installers.",
+  "source_partition_sha256": "91419bee49328c248d2a98aeb83f5e9b6f8268b933e386222835422f959839d9",
+  "files": [
+    {
+      "original": "liblx-osal",
+      "module": "sheng_lx_osal32",
+      "source": "liblx-osal.so",
+      "path": "liblx-osal.so",
+      "size": 43856,
+      "sha256": "55dfca25f932c13df63958df34f02bd9101bb415a0350b2e19dfa48d2f1c5792",
+      "needed": [
+        "liblog.so",
+        "libdiag.so",
+        "libion.so",
+        "libpdmapper.so",
+        "libpdnotifier.so",
+        "libcutils.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libdiag",
+        "libion",
+        "libpdmapper",
+        "libpdnotifier",
+        "libcutils",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libar-acdb",
+      "module": "sheng_ar_acdb32",
+      "source": "libar-acdb.so",
+      "path": "libar-acdb.so",
+      "size": 205312,
+      "sha256": "0cdfdf95ad710734ca0c2ab9b539248e92b29c4f9db6cfc99a75714b4fb38fb7",
+      "needed": [
+        "liblx-osal.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_lx_osal32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libar-gpr",
+      "module": "sheng_ar_gpr32",
+      "source": "libar-gpr.so",
+      "path": "libar-gpr.so",
+      "size": 44872,
+      "sha256": "16a3cf4d51dbe44678705d952b63a2c00c8cb10a54fe7bc3095c85c25338b8ac",
+      "needed": [
+        "liblx-osal.so",
+        "libcutils.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_lx_osal32",
+        "libcutils",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libar-gsl",
+      "module": "sheng_ar_gsl32",
+      "source": "libar-gsl.so",
+      "path": "libar-gsl.so",
+      "size": 160772,
+      "sha256": "8a415364a440dcf3d1b2da7463335a4cc863460e0b2dbdef118c9510e2fb3b2d",
+      "needed": [
+        "liblx-osal.so",
+        "libar-acdb.so",
+        "liblx-ar_util.so",
+        "libar-gpr.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_lx_osal32",
+        "sheng_ar_acdb32",
+        "sheng_lx_ar_util32",
+        "sheng_ar_gpr32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "liblx-ar_util",
+      "module": "sheng_lx_ar_util32",
+      "source": "liblx-ar_util.so",
+      "path": "liblx-ar_util.so",
+      "size": 21252,
+      "sha256": "9356fa86a7dc48ff2e8cdefad4da92b2ccc4bb7312a7602c5d12bc48eb8e3e8e",
+      "needed": [
+        "liblog.so",
+        "liblx-osal.so",
+        "libxlog.so",
+        "libmisight.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "sheng_lx_osal32",
+        "libxlog",
+        "libmisight",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libats",
+      "module": "sheng_ats32",
+      "source": "libats.so",
+      "path": "libats.so",
+      "size": 81324,
+      "sha256": "fdd746ee4473f5e6ddf402fa13560185e3fa9827f926af403719d5370f4a5a33",
+      "needed": [
+        "liblx-osal.so",
+        "libutils.so",
+        "libcutils.so",
+        "libdiag.so",
+        "libar-gsl.so",
+        "libar-acdb.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_lx_osal32",
+        "libutils",
+        "libcutils",
+        "libdiag",
+        "sheng_ar_gsl32",
+        "sheng_ar_acdb32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libagm",
+      "module": "sheng_agm32",
+      "source": "libagm.so",
+      "path": "libagm.so",
+      "size": 134724,
+      "sha256": "ec1aecee5e416290bc31ef44a3420e6b1152c8dc98eda26aef1d9901da089fc3",
+      "needed": [
+        "libar-gsl.so",
+        "liblog.so",
+        "libcutils.so",
+        "liblx-osal.so",
+        "libaudioroute.so",
+        "libats.so",
+        "libxlog.so",
+        "libmisight.so",
+        "libtinyalsa.so",
+        "libaudio_log_utils.so",
+        "libexpat.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_ar_gsl32",
+        "liblog",
+        "libcutils",
+        "sheng_lx_osal32",
+        "libaudioroute",
+        "sheng_ats32",
+        "libxlog",
+        "libmisight",
+        "libtinyalsa",
+        "libaudio_log_utils",
+        "libexpat",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "audio.primary.kalama",
+      "module": "sheng_audio_primary_kalama32",
+      "source": "hw/audio.primary.kalama.so",
+      "path": "audio.primary.kalama.so",
+      "size": 698688,
+      "sha256": "9eea4ffb75ccf2956795e120a4e23b5f8c43348fc5d262a2a01259c1ba7b9b98",
+      "needed": [
+        "libbase.so",
+        "liblog.so",
+        "libcutils.so",
+        "libaudioutils.so",
+        "libexpat.so",
+        "libhidlbase.so",
+        "libprocessgroup.so",
+        "libfmq.so",
+        "libutils.so",
+        "libar-pal.so",
+        "libaudiocloudctrl.so",
+        "gyro_fusion_interface.so",
+        "libstagefright_foundation.so",
+        "libhardware_legacy.so",
+        "libresampler.so",
+        "libmispowerop.so",
+        "libtinyalsa.so",
+        "libxlog.so",
+        "libagm.so",
+        "libmisight.so",
+        "libmisfpsop.so",
+        "vendor.qti.hardware.pal@1.0-impl.so",
+        "vendor.qti.hardware.pal@1.0.so",
+        "vendor.qti.hardware.AGMIPC@1.0-impl.so",
+        "vendor.qti.hardware.AGMIPC@1.0.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libbase",
+        "liblog",
+        "libcutils",
+        "libaudioutils",
+        "libexpat",
+        "libhidlbase",
+        "libprocessgroup",
+        "libfmq",
+        "libutils",
+        "sheng_ar_pal32",
+        "sheng_audiocloudctrl32",
+        "sheng_gyro_fusion_interface32",
+        "libstagefright_foundation",
+        "libhardware_legacy",
+        "sheng_resampler32",
+        "sheng_mispowerop32",
+        "libtinyalsa",
+        "libxlog",
+        "sheng_agm32",
+        "libmisight",
+        "sheng_misfpsop32",
+        "sheng_pal_hidl_impl32",
+        "vendor.qti.hardware.pal@1.0",
+        "sheng_agm_hidl_impl32",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libar-pal",
+      "module": "sheng_ar_pal32",
+      "source": "libar-pal.so",
+      "path": "libar-pal.so",
+      "size": 3133700,
+      "sha256": "bd48069592ddc477ca7f59635f37f47d58ef8dd864919306bdf1f424400a9baa",
+      "needed": [
+        "libar-gsl.so",
+        "liblog.so",
+        "libexpat.so",
+        "liblx-osal.so",
+        "libaudioroute.so",
+        "libcutils.so",
+        "libutilscallstack.so",
+        "libagmclient.so",
+        "libaudioroute_ext.so",
+        "libxlog.so",
+        "libagm.so",
+        "libhardware.so",
+        "libPeripheralStateUtils.so",
+        "libtinyalsa.so",
+        "libtinycompress.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_ar_gsl32",
+        "liblog",
+        "libexpat",
+        "sheng_lx_osal32",
+        "libaudioroute",
+        "libcutils",
+        "libutilscallstack",
+        "sheng_agmclient32",
+        "libaudioroute_ext",
+        "libxlog",
+        "sheng_agm32",
+        "libhardware",
+        "sheng_peripheral_state32",
+        "libtinyalsa",
+        "libtinycompress",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libaudiocloudctrl",
+      "module": "sheng_audiocloudctrl32",
+      "source": "libaudiocloudctrl.so",
+      "path": "libaudiocloudctrl.so",
+      "size": 68368,
+      "sha256": "73a643fa44bde9e82fa6387427a74e0c77810c75d2c7ebf78aea4e614108c430",
+      "needed": [
+        "liblog.so",
+        "libcutils.so",
+        "libtinyxml2.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libcutils",
+        "libtinyxml2",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "gyro_fusion_interface",
+      "module": "sheng_gyro_fusion_interface32",
+      "source": "hw/gyro_fusion_interface.so",
+      "path": "gyro_fusion_interface.so",
+      "size": 17660,
+      "sha256": "d27f254d3c7306d03ac3630c9b4594eebcfd09292a2ef3cf4002f1843999980a",
+      "needed": [
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libmispowerop",
+      "module": "sheng_mispowerop32",
+      "source": "libmispowerop.so",
+      "path": "libmispowerop.so",
+      "size": 3405116,
+      "sha256": "fb32e1cf25fe8ff9868a018bbde924babe6489fff65b36dd4e69cbedce6d1206",
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libm",
+        "libdl",
+        "libc"
+      ]
+    },
+    {
+      "original": "libmisfpsop",
+      "module": "sheng_misfpsop32",
+      "source": "libmisfpsop.so",
+      "path": "libmisfpsop.so",
+      "size": 3489356,
+      "sha256": "a133bde4cd78cae44b5b7892e5ab1fafa4c6f0199dbcfe0c8f46da046782c0c9",
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libm",
+        "libdl",
+        "libc"
+      ]
+    },
+    {
+      "original": "vendor.qti.hardware.pal@1.0-impl",
+      "module": "sheng_pal_hidl_impl32",
+      "source": "vendor.qti.hardware.pal@1.0-impl.so",
+      "path": "vendor.qti.hardware.pal@1.0-impl.so",
+      "size": 89640,
+      "sha256": "f1c222cd3fa3b4dc659dc49cd996c2ddce02ed329671aaeaaa0683b2e0d8daa5",
+      "needed": [
+        "libhidlbase.so",
+        "libhidltransport.so",
+        "libutils.so",
+        "liblog.so",
+        "libcutils.so",
+        "libfmq.so",
+        "libhardware.so",
+        "libbase.so",
+        "vendor.qti.hardware.pal@1.0.so",
+        "libar-pal.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libhidlbase",
+        "sheng_hidltransport32",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libfmq",
+        "libhardware",
+        "libbase",
+        "vendor.qti.hardware.pal@1.0",
+        "sheng_ar_pal32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "vendor.qti.hardware.AGMIPC@1.0-impl",
+      "module": "sheng_agm_hidl_impl32",
+      "source": "vendor.qti.hardware.AGMIPC@1.0-impl.so",
+      "path": "vendor.qti.hardware.AGMIPC@1.0-impl.so",
+      "size": 48212,
+      "sha256": "24b5a51a3c11db5cb2427ee68c16f84de9c4b7c53f5aa923d79186fccceb08aa",
+      "needed": [
+        "libhidlbase.so",
+        "libutils.so",
+        "liblog.so",
+        "libcutils.so",
+        "libhardware.so",
+        "libbase.so",
+        "libar-gsl.so",
+        "vendor.qti.hardware.AGMIPC@1.0.so",
+        "libutilscallstack.so",
+        "libagm.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libhidlbase",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libhardware",
+        "libbase",
+        "sheng_ar_gsl32",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libutilscallstack",
+        "sheng_agm32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libagmclient",
+      "module": "sheng_agmclient32",
+      "source": "libagmclient.so",
+      "path": "libagmclient.so",
+      "size": 43304,
+      "sha256": "3f79a1b67a5725bdbbe6fa40d3473915085e9a9b5dc1ecb1e1a5124f27c25638",
+      "needed": [
+        "libhidlbase.so",
+        "libutils.so",
+        "liblog.so",
+        "libcutils.so",
+        "libhardware.so",
+        "libbase.so",
+        "vendor.qti.hardware.AGMIPC@1.0.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libhidlbase",
+        "libutils",
+        "liblog",
+        "libcutils",
+        "libhardware",
+        "libbase",
+        "vendor.qti.hardware.AGMIPC@1.0",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libresampler",
+      "module": "sheng_resampler32",
+      "source": "libresampler.so",
+      "path": "libresampler.so",
+      "size": 17192,
+      "sha256": "0227b6e46e8197842ce8f1bb944ac22dde5fca441f64a0f14f4d1de142acfea0",
+      "needed": [
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libPeripheralStateUtils",
+      "module": "sheng_peripheral_state32",
+      "source": "libPeripheralStateUtils.so",
+      "path": "libPeripheralStateUtils.so",
+      "size": 10700,
+      "sha256": "e9505f5c3dab515c128373f456db8e0640d158d975ee12b5f1763b9196d0f3e1",
+      "needed": [
+        "libminksocket_vendor.so",
+        "liblog.so",
+        "libutils.so",
+        "libcutils.so",
+        "libbase.so",
+        "libminkdescriptor.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "sheng_minksocket_vendor32",
+        "liblog",
+        "libutils",
+        "libcutils",
+        "libbase",
+        "libminkdescriptor",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libminksocket_vendor",
+      "module": "sheng_minksocket_vendor32",
+      "source": "libminksocket_vendor.so",
+      "path": "libminksocket_vendor.so",
+      "size": 44304,
+      "sha256": "0b9b9eba72dae4c5bf5f0a3896049634615028465fbf025caef189c01dd7048e",
+      "needed": [
+        "libcutils.so",
+        "liblog.so",
+        "libqrtr.so",
+        "libvmmem.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libcutils",
+        "liblog",
+        "sheng_qrtr32",
+        "libvmmem",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libqrtr",
+      "module": "sheng_qrtr32",
+      "source": "libqrtr.so",
+      "path": "libqrtr.so",
+      "size": 14232,
+      "sha256": "6b649381f8fb8416df016720b2ab9c18d27b890f9ada162c507ac89ba7622cdd",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "original": "libhidltransport",
+      "module": "sheng_hidltransport32",
+      "source": "libhidltransport.so",
+      "path": "libhidltransport.so",
+      "size": 2348,
+      "sha256": "581284974f76563bcef53a85153cd344881e90709264b0dd7694cf1734027937",
+      "needed": [
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "mapped_dependencies": [
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "byte_policy": "Original stock ELFs; no patching or stripping.",
+  "source_partition_sha256": "91419bee49328c248d2a98aeb83f5e9b6f8268b933e386222835422f959839d9",
+  "files": [
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/liblx-osal.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/liblx-osal.so",
+      "sha256": "55dfca25f932c13df63958df34f02bd9101bb415a0350b2e19dfa48d2f1c5792",
+      "size": 43856,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_lx_osal32",
+      "installation": "/vendor/lib/liblx-osal.so",
+      "needed": [
+        "liblog.so",
+        "libdiag.so",
+        "libion.so",
+        "libpdmapper.so",
+        "libpdnotifier.so",
+        "libcutils.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "liblog",
+        "libdiag",
+        "libion",
+        "libpdmapper",
+        "libpdnotifier",
+        "libcutils",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/libar-acdb.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/libar-acdb.so",
+      "sha256": "0cdfdf95ad710734ca0c2ab9b539248e92b29c4f9db6cfc99a75714b4fb38fb7",
+      "size": 205312,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_ar_acdb32",
+      "installation": "/vendor/lib/libar-acdb.so",
+      "needed": [
+        "liblx-osal.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "sheng_lx_osal32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/libar-gpr.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/libar-gpr.so",
+      "sha256": "16a3cf4d51dbe44678705d952b63a2c00c8cb10a54fe7bc3095c85c25338b8ac",
+      "size": 44872,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_ar_gpr32",
+      "installation": "/vendor/lib/libar-gpr.so",
+      "needed": [
+        "liblx-osal.so",
+        "libcutils.so",
+        "liblog.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "sheng_lx_osal32",
+        "libcutils",
+        "liblog",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/libar-gsl.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/libar-gsl.so",
+      "sha256": "8a415364a440dcf3d1b2da7463335a4cc863460e0b2dbdef118c9510e2fb3b2d",
+      "size": 160772,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_ar_gsl32",
+      "installation": "/vendor/lib/libar-gsl.so",
+      "needed": [
+        "liblx-osal.so",
+        "libar-acdb.so",
+        "liblx-ar_util.so",
+        "libar-gpr.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "sheng_lx_osal32",
+        "sheng_ar_acdb32",
+        "sheng_lx_ar_util32",
+        "sheng_ar_gpr32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/liblx-ar_util.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/liblx-ar_util.so",
+      "sha256": "9356fa86a7dc48ff2e8cdefad4da92b2ccc4bb7312a7602c5d12bc48eb8e3e8e",
+      "size": 21252,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_lx_ar_util32",
+      "installation": "/vendor/lib/liblx-ar_util.so",
+      "needed": [
+        "liblog.so",
+        "liblx-osal.so",
+        "libxlog.so",
+        "libmisight.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "liblog",
+        "sheng_lx_osal32",
+        "libxlog",
+        "libmisight",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/libats.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/libats.so",
+      "sha256": "fdd746ee4473f5e6ddf402fa13560185e3fa9827f926af403719d5370f4a5a33",
+      "size": 81324,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_ats32",
+      "installation": "/vendor/lib/libats.so",
+      "needed": [
+        "liblx-osal.so",
+        "libutils.so",
+        "libcutils.so",
+        "libdiag.so",
+        "libar-gsl.so",
+        "libar-acdb.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "sheng_lx_osal32",
+        "libutils",
+        "libcutils",
+        "libdiag",
+        "sheng_ar_gsl32",
+        "sheng_ar_acdb32",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    },
+    {
+      "source_version": "sheng OS3.0.303.0.WNXCNXM Android 16",
+      "source_path": "/root/sheng-pixelos/android/vendor/xiaomi/sheng/proprietary/vendor/lib/libagm.so",
+      "stock_extracted_path": "/tmp/sheng-303-vendor-arm32-lib-audit/libagm.so",
+      "sha256": "ec1aecee5e416290bc31ef44a3420e6b1152c8dc98eda26aef1d9901da089fc3",
+      "size": 134724,
+      "elf_class": "ELF32",
+      "elf_machine": "EM_ARM",
+      "module": "sheng_agm32",
+      "installation": "/vendor/lib/libagm.so",
+      "needed": [
+        "libar-gsl.so",
+        "liblog.so",
+        "libcutils.so",
+        "liblx-osal.so",
+        "libaudioroute.so",
+        "libats.so",
+        "libxlog.so",
+        "libmisight.so",
+        "libtinyalsa.so",
+        "libaudio_log_utils.so",
+        "libexpat.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "module_dependencies": [
+        "sheng_ar_gsl32",
+        "liblog",
+        "libcutils",
+        "sheng_lx_osal32",
+        "libaudioroute",
+        "sheng_ats32",
+        "libxlog",
+        "libmisight",
+        "libtinyalsa",
+        "libaudio_log_utils",
+        "libexpat",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl"
+      ]
+    }
+  ]
+}
