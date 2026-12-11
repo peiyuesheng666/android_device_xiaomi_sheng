@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #define LOG_TAG "ShengCameraOrientation"
 #include <hardware/camera_common.h>
+#include <hardware/camera3.h>
+#include <memory>
 #include <log/log.h>
 #include <system/camera_metadata.h>
 
@@ -10,6 +12,8 @@
 #include <dlfcn.h>
 #include <map>
 #include <mutex>
+#include <vector>
+#include <algorithm>
 
 // CamX inserts two torch-strength callbacks before init. Its provider reads
 // strength at 0x130 and physical info at 0x140; the platform camera_module_t
@@ -61,6 +65,72 @@ bool correctedOrientation(uint8_t facing, int32_t old, int32_t* corrected) {
     return false;
 }
 
+// Expose only the OEM-declared QCFA JPEG output size; the session adapter
+// below selects the original full-resolution capture path for these streams.
+// Do not claim Android UHR support or alter the original camera metadata.
+uint32_t vendorTag(const char* section, const char* name) {
+    static vendor_tag_ops_t ops{};
+    if (!original || !original->get_vendor_tag_ops) return 0;
+    static std::once_flag vendorOpsOnce; std::call_once(vendorOpsOnce, [] { original->get_vendor_tag_ops(&ops); });
+    if (!ops.get_tag_count || !ops.get_all_tags || !ops.get_section_name || !ops.get_tag_name) return 0;
+    int count = ops.get_tag_count(&ops);
+    if (count <= 0 || count > 10000) return 0;
+    std::vector<uint32_t> tags(count);
+    ops.get_all_tags(&ops, tags.data());
+    for (uint32_t tag : tags) {
+        const char* sec = ops.get_section_name(&ops, tag);
+        const char* key = ops.get_tag_name(&ops, tag);
+        if (sec && key && !std::strcmp(sec, section) && !std::strcmp(key, name)) return tag;
+    }
+    return 0;
+}
+int bridgeQcfaJpeg(camera_metadata_t* copy, const camera_metadata_t* input) {
+    camera_metadata_ro_entry_t facing{}, enabled{}, dimension{}, configs{};
+    uint32_t isQcfa = vendorTag("org.codeaurora.qcamera3.quadra_cfa", "is_qcfa_sensor");
+    uint32_t dims = vendorTag("org.codeaurora.qcamera3.quadra_cfa", "qcfa_dimension");
+    uint32_t streams = vendorTag("org.codeaurora.qcamera3.quadra_cfa", "availableStreamConfigurations");
+    camera_metadata_ro_entry_t privateConfigs{};
+    if (!isQcfa || !dims || !streams ||
+        find_camera_metadata_ro_entry(input, ANDROID_LENS_FACING, &facing) ||
+        facing.type != TYPE_BYTE || facing.count != 1 || facing.data.u8[0] != ANDROID_LENS_FACING_BACK ||
+        find_camera_metadata_ro_entry(input, isQcfa, &enabled) || enabled.type != TYPE_BYTE ||
+        enabled.count != 1 || !enabled.data.u8[0] ||
+        find_camera_metadata_ro_entry(input, dims, &dimension) || dimension.type != TYPE_INT32 || dimension.count != 2 ||
+        find_camera_metadata_ro_entry(input, streams, &privateConfigs) || privateConfigs.type != TYPE_INT32 || privateConfigs.count % 4 ||
+        find_camera_metadata_ro_entry(input, ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS, &configs) || configs.type != TYPE_INT32 || configs.count % 4) return 0;
+    int32_t w = dimension.data.i32[0], h = dimension.data.i32[1];
+    if (w != 8160 || h != 6120) return 0;
+    bool declared = false;
+    for (size_t i=0; i<privateConfigs.count; i+=4)
+        if (privateConfigs.data.i32[i]==33 && privateConfigs.data.i32[i+1]==w && privateConfigs.data.i32[i+2]==h && privateConfigs.data.i32[i+3]==0) declared=true;
+    if (!declared) return 0;
+    for (size_t i=0; i<configs.count; i+=4)
+        if (configs.data.i32[i]==33 && configs.data.i32[i+1]==w && configs.data.i32[i+2]==h && configs.data.i32[i+3]==0) return 0;
+    // Keep the OEM bytes-per-pixel buffer budget when exposing its full-size stream.
+    // Otherwise CameraService retains the binned JPEG allocation for a 4x area.
+    camera_metadata_ro_entry_t jpegMax{};
+    int64_t oldArea = 0;
+    for (size_t i=0; i<configs.count; i+=4)
+        if (configs.data.i32[i]==33 && configs.data.i32[i+3]==0)
+            oldArea = std::max(oldArea, int64_t(configs.data.i32[i+1])*configs.data.i32[i+2]);
+    if (oldArea <= 0 || find_camera_metadata_ro_entry(input, ANDROID_JPEG_MAX_SIZE, &jpegMax) ||
+        jpegMax.type != TYPE_INT32 || jpegMax.count != 1 || jpegMax.data.i32[0] <= 0) return -EINVAL;
+    int64_t fullBudget = (int64_t(jpegMax.data.i32[0])*w*h+oldArea-1)/oldArea;
+    if (fullBudget > INT32_MAX) return -EINVAL;
+    int32_t newBudget = static_cast<int32_t>(fullBudget);
+    camera_metadata_entry_t bufferEntry{};
+    if (find_camera_metadata_entry(copy, ANDROID_JPEG_MAX_SIZE, &bufferEntry) ||
+        update_camera_metadata_entry(copy,bufferEntry.index,&newBudget,1,nullptr)) return -EINVAL;
+    ALOGI("QCFA JPEG buffer budget %d -> %d",jpegMax.data.i32[0],newBudget);
+    std::vector<int32_t> values(configs.data.i32, configs.data.i32+configs.count);
+    values.insert(values.end(), {33,w,h,0});
+    camera_metadata_entry_t entry{};
+    if (find_camera_metadata_entry(copy, ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS, &entry)) return -EINVAL;
+    int result=update_camera_metadata_entry(copy,entry.index,values.data(),values.size(),nullptr);
+    if (!result) ALOGI("QCFA JPEG output bridge %dx%d",w,h);
+    return result;
+}
+
 struct MetadataCache {
     std::mutex mutex;
     std::map<const camera_metadata_t*, camera_metadata_t*> copies;
@@ -75,7 +145,8 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
         facing.type != TYPE_BYTE || facing.count != 1 ||
         orientation.type != TYPE_INT32 || orientation.count != 1) return 0;
     int32_t corrected;
-    if (!correctedOrientation(facing.data.u8[0], orientation.data.i32[0], &corrected)) return 0;
+    corrected = orientation.data.i32[0];
+    correctedOrientation(facing.data.u8[0], orientation.data.i32[0], &corrected);
     // Camera module characteristics must remain valid for the provider lifetime.
     // Keep the OEM buffer read-only and retain one stable clone per OEM buffer.
     static MetadataCache* cache = new MetadataCache;
@@ -85,13 +156,16 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
         *output = found->second;
         return 0;
     }
-    camera_metadata_t* copy = clone_camera_metadata(input);
+    camera_metadata_t* copy = allocate_camera_metadata(get_camera_metadata_entry_count(input)+8, get_camera_metadata_data_count(input)+8192);
+    if (copy && append_camera_metadata(copy,input)) { free_camera_metadata(copy); return -EINVAL; }
     if (!copy) return -ENOMEM;
     int result = update_camera_metadata_entry(copy, orientation.index, &corrected, 1, nullptr);
     if (result) {
         free_camera_metadata(copy);
         return -EINVAL;
     }
+    result = bridgeQcfaJpeg(copy,input);
+    if (result) { free_camera_metadata(copy); return -EINVAL; }
     cache->copies.emplace(input, copy);
     *output = copy;
     return 0;
@@ -120,8 +194,115 @@ int getPhysicalInfo(int id, camera_metadata_t** metadata) {
     return result;
 }
 
-int openCamera(const hw_module_t*, const char* name, hw_device_t** device) {
-    return original->common.methods->open(&original->common, name, device);
+
+// Translate the stock full-resolution still path only; normal streams retain
+// their OEM operation mode. Constants follow the stock MiuiCamera app.
+struct CameraSessionAdapter {
+    camera3_device_ops_t* originalOps;
+    camera3_device_ops_t ops;
+    int (*close)(hw_device_t*);
+    bool qcfa = false;
+};
+std::mutex sessionMutex;
+std::map<const camera3_device_t*, std::shared_ptr<CameraSessionAdapter>> sessions;
+std::shared_ptr<CameraSessionAdapter> sessionFor(const camera3_device_t* device) {
+    std::lock_guard<std::mutex> lock(sessionMutex);
+    auto it = sessions.find(device);
+    return it == sessions.end() ? nullptr : it->second;
+}
+bool fullQcfaStream(const camera3_stream_t* stream) {
+    return stream && stream->stream_type == CAMERA3_STREAM_OUTPUT &&
+           stream->format == 33 && stream->width == 8160 && stream->height == 6120;
+}
+int configureCamera(const camera3_device_t* device, camera3_stream_configuration_t* config) {
+    auto state = sessionFor(device);
+    if (!state || !config) return -EINVAL;
+    bool qcfa = false;
+    for (uint32_t i = 0; i < config->num_streams; ++i)
+        qcfa |= fullQcfaStream(config->streams[i]);
+    uint32_t savedMode = config->operation_mode;
+    const camera_metadata_t* savedParameters = config->session_parameters;
+    camera_metadata_t* parameters = nullptr;
+    if (qcfa && config->operation_mode == CAMERA3_STREAM_CONFIGURATION_NORMAL_MODE) {
+
+        const camera_metadata_t* defaults = config->session_parameters;
+        if (!defaults) defaults = state->originalOps->construct_default_request_settings(device, CAMERA3_TEMPLATE_PREVIEW);
+        if (defaults) parameters = clone_camera_metadata(defaults);
+        if (!parameters) return -ENOMEM;
+        config->operation_mode = 0x80f3;
+        config->session_parameters = parameters;
+    }
+    uint32_t actualMode = config->operation_mode;
+    int result = state->originalOps->configure_streams(device, config);
+    config->operation_mode = savedMode;
+    config->session_parameters = savedParameters;
+    if (parameters) free_camera_metadata(parameters);
+    if (!result) state->qcfa = qcfa && actualMode == 0x80f3;
+    ALOGI("QCFA session configured full=%d operation=0x%x result=%d", state->qcfa, actualMode, result);
+    return result;
+}
+int captureCamera(const camera3_device_t* device, camera3_capture_request_t* request) {
+    auto state = sessionFor(device);
+    if (!state || !request) return -EINVAL;
+    if (!state->qcfa || !request->settings)
+        return state->originalOps->process_capture_request(device, request);
+    uint32_t tag = vendorTag("xiaomi.remosaic", "enabled");
+    if (!tag) return -EINVAL;
+    uint8_t enabled = 0;
+    for (uint32_t i = 0; i < request->num_output_buffers; ++i)
+        enabled |= fullQcfaStream(request->output_buffers[i].stream);
+    camera_metadata_t* settings = allocate_camera_metadata(
+        get_camera_metadata_entry_count(request->settings) + 1,
+        get_camera_metadata_data_count(request->settings) + 8);
+    if (!settings) return -ENOMEM;
+    int result = append_camera_metadata(settings, request->settings);
+    camera_metadata_entry_t entry{};
+    if (!result) {
+        if (!find_camera_metadata_entry(settings, tag, &entry))
+            result = update_camera_metadata_entry(settings, entry.index, &enabled, 1, nullptr);
+        else result = add_camera_metadata_entry(settings, tag, &enabled, 1);
+    }
+    if (!result) {
+        // Preserve the complete incoming OEM request, including private tail fields.
+        const camera_metadata_t* savedSettings = request->settings;
+        request->settings = settings;
+        result = state->originalOps->process_capture_request(device, request);
+        request->settings = savedSettings;
+    }
+    free_camera_metadata(settings);
+    return result;
+}
+int closeCamera(hw_device_t* raw) {
+    auto* device = reinterpret_cast<camera3_device_t*>(raw);
+    auto state = sessionFor(device);
+    if (!state) return -EINVAL;
+    device->ops = state->originalOps;
+    raw->close = state->close;
+    int result = state->close(raw);
+    std::lock_guard<std::mutex> lock(sessionMutex);
+    sessions.erase(device);
+    return result;
+}
+int openCamera(const hw_module_t*, const char* name, hw_device_t** raw) {
+    int result = original->common.methods->open(&original->common, name, raw);
+    if (result || !raw || !*raw || !name || std::strcmp(name, "0")) return result;
+    auto* device = reinterpret_cast<camera3_device_t*>(*raw);
+    if (device->common.version < CAMERA_DEVICE_API_VERSION_3_5 || !device->ops ||
+        !device->ops->configure_streams || !device->ops->process_capture_request ||
+        !device->ops->construct_default_request_settings || !device->common.close) return result;
+    auto state = std::make_shared<CameraSessionAdapter>();
+    state->originalOps = device->ops;
+    state->ops = *device->ops;
+    state->close = device->common.close;
+    state->ops.configure_streams = configureCamera;
+    state->ops.process_capture_request = captureCamera;
+    {
+        std::lock_guard<std::mutex> lock(sessionMutex);
+        sessions[device] = state;
+    }
+    device->ops = &state->ops;
+    device->common.close = closeCamera;
+    return result;
 }
 
 int openLegacy(const hw_module_t*, const char* name, uint32_t version, hw_device_t** device) {
