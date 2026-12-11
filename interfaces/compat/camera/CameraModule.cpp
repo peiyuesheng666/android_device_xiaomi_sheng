@@ -131,6 +131,45 @@ int bridgeQcfaJpeg(camera_metadata_t* copy, const camera_metadata_t* input) {
     return result;
 }
 
+// Surface only the normal-session PRIVATE modes verified through QTI encoding.
+// The OEM custom-HFR table must independently declare each tuple.
+int bridgeHfr(camera_metadata_t* copy, const camera_metadata_t* input) {
+    camera_metadata_ro_entry_t table{}, facing{}, fps{}, durations{};
+    uint32_t tag = vendorTag("org.quic.camera2.customhfrfps.info", "CustomHFRFpsTable");
+    if (!tag || find_camera_metadata_ro_entry(input, ANDROID_LENS_FACING, &facing) ||
+        facing.count != 1 || facing.data.u8[0] != ANDROID_LENS_FACING_BACK ||
+        find_camera_metadata_ro_entry(input, tag, &table) || table.type != TYPE_INT32 || table.count % 4 ||
+        find_camera_metadata_ro_entry(input, ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES, &fps) ||
+        fps.type != TYPE_INT32 || fps.count % 2 ||
+        find_camera_metadata_ro_entry(input, ANDROID_SCALER_AVAILABLE_MIN_FRAME_DURATIONS, &durations) ||
+        durations.type != TYPE_INT64 || durations.count % 4) return 0;
+    auto declared = [&](int64_t w, int64_t h) {
+        if (!((w == 1920 && h == 1080) || (w == 3840 && h == 2160))) return false;
+        for (size_t i=0; i<table.count; i+=4)
+            if (table.data.i32[i] == w && table.data.i32[i+1] == h && table.data.i32[i+2] == 60) return true;
+        return false;
+    };
+    std::vector<int64_t> values(durations.data.i64, durations.data.i64 + durations.count);
+    bool changed = false;
+    for (size_t i=0; i<values.size(); i+=4)
+        if (values[i] == 34 && declared(values[i+1], values[i+2]) && values[i+3] > 16666667) {
+            values[i+3] = 16666667;
+            changed = true;
+        }
+    if (!changed) return 0;
+    camera_metadata_entry_t entry{};
+    if (find_camera_metadata_entry(copy, ANDROID_SCALER_AVAILABLE_MIN_FRAME_DURATIONS, &entry) ||
+        update_camera_metadata_entry(copy, entry.index, values.data(), values.size(), nullptr)) return -EINVAL;
+    std::vector<int32_t> ranges(fps.data.i32, fps.data.i32 + fps.count);
+    bool has60 = false;
+    for (size_t i=0; i<ranges.size(); i+=2) has60 |= ranges[i] == 60 && ranges[i+1] == 60;
+    if (!has60) ranges.insert(ranges.end(), {60,60});
+    if (find_camera_metadata_entry(copy, ANDROID_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES, &entry) ||
+        update_camera_metadata_entry(copy, entry.index, ranges.data(), ranges.size(), nullptr)) return -EINVAL;
+    ALOGI("Exposed OEM-declared and measured 60fps PRIVATE recording modes");
+    return 0;
+}
+
 struct MetadataCache {
     std::mutex mutex;
     std::map<const camera_metadata_t*, camera_metadata_t*> copies;
@@ -165,6 +204,7 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
         return -EINVAL;
     }
     result = bridgeQcfaJpeg(copy,input);
+    if (!result) result = bridgeHfr(copy,input);
     if (result) { free_camera_metadata(copy); return -EINVAL; }
     cache->copies.emplace(input, copy);
     *output = copy;
