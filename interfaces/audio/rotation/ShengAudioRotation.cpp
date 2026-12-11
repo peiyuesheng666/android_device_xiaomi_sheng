@@ -40,13 +40,18 @@ int setParameters(audio_hw_device* device, const char* parameters) {
     if (!remaining) return -ENOMEM;
     int status = upstreamSetParameters(device, remaining);
     free(remaining);
+    // The native portrait display reports landscape as ROTATION_90. The
+    // existing physical speaker table was calibrated with landscape at zero.
+    const int displayDegrees = degrees;
+    degrees = (degrees + 270) % 360;
     pal_param_device_rotation_t rotation = {
         .rotation_type = static_cast<pal_speaker_rotation_type>(
                 PAL_SPEAKER_ROTATION_SHENG_0 + degrees / 90),
     };
     const int rotationStatus = pal_set_param(PAL_PARAM_ID_DEVICE_ROTATION,
             &rotation, sizeof(rotation));
-    ALOGI("display rotation=%d quad speaker update=%d", degrees, rotationStatus);
+    ALOGI("display rotation=%d speaker rotation=%d quad speaker update=%d",
+            displayDegrees, degrees, rotationStatus);
     return status ? status : rotationStatus;
 }
 
