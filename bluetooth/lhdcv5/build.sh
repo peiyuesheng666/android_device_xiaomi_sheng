@@ -27,16 +27,6 @@ for f in "$d"/aidl/vendor/qti/hardware/bluetooth/audio/*.aidl; do
     "$root/prebuilts/build-tools/linux-x86/bin/aidl" --lang=ndk --structured --stability=vintf \
         -I"$d/aidl" -o "$h/src" -h "$h/include" "$f"
 done
-# Only this product build pairs the new primary offload formats with its Bluetooth APEX.
-policy=$root/device/xiaomi/sheng/configs/audio/sku_kalama/audio_policy_configuration.xml
-python3 - "$policy" "$work/audio_policy_configuration.xml" <<'PY'
-from pathlib import Path
-import sys
-p=Path(sys.argv[1]).read_text(); old='AUDIO_FORMAT_SBC AUDIO_FORMAT_AAC AUDIO_FORMAT_APTX '
-assert p.count(old)==3
-Path(sys.argv[2]).write_text(p.replace(old, 'AUDIO_FORMAT_LHDC '+old))
-PY
-mount --bind "$work/audio_policy_configuration.xml" "$policy"
 cd "$root"
 set +u
 source build/envsetup.sh
