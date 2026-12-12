@@ -52,13 +52,9 @@ __attribute__((visibility("default"))) OemCameraModule HAL_MODULE_INFO_SYM = {};
 namespace {
 OemCameraApi* original = nullptr;
 
-// Match the observed OEM back/front mounting pairs. Synthetic zero-degree
-// devices and external cameras retain their original metadata.
+// Preserve the OEM rear mounting angle. Only the mirrored front needs correction.
 bool correctedOrientation(uint8_t facing, int32_t old, int32_t* corrected) {
-    if ((facing == ANDROID_LENS_FACING_BACK && old == 90) ||
-        (facing == ANDROID_LENS_FACING_FRONT && old == 270)) {
-        // Both observed mounts must report zero in the tablet's natural
-        // landscape frame. The mirrored front path needs +90, back needs -90.
+    if (facing == ANDROID_LENS_FACING_FRONT && old == 270) {
         *corrected = 0;
         return true;
     }
