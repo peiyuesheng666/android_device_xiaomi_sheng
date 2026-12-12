@@ -1,10 +1,6 @@
 <resources>
     <string name="app_name">电池模式</string>
-    <string name="performance">解除温控</string>
-    <string name="charge">解除亮屏充电速率限制</string>
-    <string name="performance_summary">请求原厂性能优先模式，保留过热保护。</string>
-    <string name="charge_summary">接电且亮屏时请求原厂快充，息屏后恢复默认。</string>
     <string name="error">未能应用电池模式</string>
-    <string name="full">完全解除温控与充电限制</string>
-    <string name="full_summary">优先使用 19 档，亮屏和息屏均请求有线快充。保留过热保护，关闭后恢复前两项设置。</string>
+    <string name="full">破坏神模式</string>
+    <string name="full_summary">解锁红魔同款掉皮掉肉不掉帧的属性，在此模式下，温控成为了滚木，充电功率的限制也成为了滚木，就是平板烫到爆炸也绝对不会掉一帧</string>
 </resources>

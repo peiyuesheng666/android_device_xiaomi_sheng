@@ -14,8 +14,8 @@ public final class Modes extends Application {
         super.onCreate();
         if (UserHandle.myUserId() != 0) return;
         prefs = createDeviceProtectedStorageContext().getSharedPreferences("modes", MODE_PRIVATE);
-        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
-        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        prefs.edit().remove("charge").remove("performance").apply();
+        IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_POWER_CONNECTED);
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
         registerReceiver(new BroadcastReceiver() {
@@ -23,17 +23,13 @@ public final class Modes extends Application {
                 refresh();
             }
         }, filter, RECEIVER_NOT_EXPORTED);
-        apply(false, enabled(false));
+        apply(false, full());
         refresh();
     }
 
-    synchronized boolean enabled(boolean charge) {
-        return prefs != null && prefs.getBoolean(key(charge), false);
-    }
-
     private synchronized void refresh() {
-        if (full() || enabled(true) || !SystemProperties.get("sys.sheng.charge.saved").isEmpty()) {
-            if (!apply(true, enabled(true))) Log.e("ShengModes", "Charge request failed");
+        if (full() || !SystemProperties.get("sys.sheng.charge.saved").isEmpty()) {
+            if (!apply(true, full())) Log.e("ShengModes", "Charge request failed");
         }
     }
 
@@ -41,39 +37,25 @@ public final class Modes extends Application {
 
     synchronized boolean changeFull(boolean value) {
         boolean old = full();
-        if (apply(false, enabled(false), value) && apply(true, enabled(true), value)
+        if (apply(false, value) && apply(true, value)
                 && prefs.edit().putBoolean("full", value).commit()) return true;
         prefs.edit().putBoolean("full", old).apply();
-        apply(false, enabled(false), old);
-        apply(true, enabled(true), old);
+        apply(false, old);
+        apply(true, old);
         return false;
     }
 
-    synchronized boolean change(boolean charge, boolean value) {
-        if (prefs == null) return false;
-        boolean old = enabled(charge);
-        if (apply(charge, value) && prefs.edit().putBoolean(key(charge), value).commit()) return true;
-        prefs.edit().putBoolean(key(charge), old).apply();
-        apply(charge, old);
-        return false;
-    }
-
-    private boolean apply(boolean charge, boolean value) {
-        return apply(charge, value, full());
-    }
-
-    private boolean apply(boolean charge, boolean value, boolean combined) {
+    private boolean apply(boolean charge, boolean combined) {
         try {
             Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             int plug = battery == null ? 0 : battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-            boolean active = (value || combined) && (!charge || ((combined || getSystemService(PowerManager.class).isInteractive())
-                    && (plug & (BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB)) != 0));
+            boolean active = combined && (!charge || (plug & (BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB)) != 0);
             String prop = "sys.sheng." + key(charge);
             String node = "/sys/class/thermal/thermal_message/" + (charge ? "charger_temp" : "sconfig");
             String saved = prop + ".saved";
             String previous = SystemProperties.get(saved);
             String current = read(node);
-            String request = charge ? "8" : combined ? "19" : "1";
+            String request = charge ? "8" : "19";
             if (previous.isEmpty()) {
                 if (!active || request.equals(current)) return true;
                 if (!"-1".equals(current) && !"0".equals(current)) return false;

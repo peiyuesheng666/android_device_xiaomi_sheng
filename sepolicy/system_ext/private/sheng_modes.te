@@ -7,3 +7,5 @@ allow sheng_modes_app { app_api_service system_api_service }:service_manager fin
 system_restricted_prop(sheng_modes_prop)
 set_prop(sheng_modes_app, sheng_modes_prop)
 r_dir_file(sheng_modes_app, sysfs_thermal)
+# Vendor init validates property triggers while parsing init.sm8550.rc.
+get_prop(vendor_init, sheng_modes_prop)
