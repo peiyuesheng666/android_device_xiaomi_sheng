@@ -223,11 +223,6 @@ on property:sys.boot_completed=1
     write /dev/kmsg "start qrtr-lookup after Boot completed "
     start qrtr-lookup
 
-    # sheng's mi_thermal_interface does not export boot_complete. Do not block
-    # init's action queue waiting for that unsupported node.
-    # Set thermal mode to mgame
-    write /sys/devices/virtual/thermal/thermal_message/sconfig 19
-
 on property:sys.boot_completed=1 && property:ro.build.type=user && property:ro.debuggable="1"
    chmod 0755 /sys/kernel/tracing
 
