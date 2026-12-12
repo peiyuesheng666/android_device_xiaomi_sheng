@@ -22,8 +22,15 @@ final class KeyboardBacklight {
     void invalidate() { submitted = -1; }
 
     void apply(boolean usable, IntPredicate submit) {
-        if (usable && target >= 0 && target != submitted && submit.test(target)) {
-            submitted = target;
-        }
+        if (usable) submitLevel(target, submit);
+    }
+
+    // Darkness is temporary. Preserve the target for the next interactive session.
+    void screenOff(IntPredicate submit) {
+        submitLevel(0, submit);
+    }
+
+    private void submitLevel(int level, IntPredicate submit) {
+        if (level >= 0 && level != submitted && submit.test(level)) submitted = level;
     }
 }

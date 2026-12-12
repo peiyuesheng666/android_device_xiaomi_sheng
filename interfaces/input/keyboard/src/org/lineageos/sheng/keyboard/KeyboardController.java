@@ -88,9 +88,11 @@ final class KeyboardController implements KeyboardHal.Listener {
     private void updateOnWorker(boolean connected) {
         boolean usable = connected && power.isInteractive();
         if (attached != connected || active != usable) {
+            boolean screenOff = active && connected && !usable;
             attached = connected; active = usable;
             cancel(); attempts = 0; nextAttempt = 0;
             needsWake = true; awake = false;
+            if (screenOff) darkenKeyboard();
             if (!connected) { verified = false; keyboardType = -1; }
         }
         hinge.listen(usable && verified);
@@ -163,7 +165,7 @@ final class KeyboardController implements KeyboardHal.Listener {
                 if (awake != nowAwake) {
                     // A real MCU sleep-status wake starts a fresh bounded window.
                     // POWER acknowledgements from our 12s refresh must never renew it.
-                    if (nowAwake && command == KeyboardProtocol.SLEEP) {
+                    if (nowAwake && active && power.isInteractive() && command == KeyboardProtocol.SLEEP) {
                         startupWake.resumed(lightUsable, android.os.SystemClock.uptimeMillis());
                         Log.i("ShengKeyboard", "MCU input wake: restart bounded light window");
                     }
@@ -171,6 +173,7 @@ final class KeyboardController implements KeyboardHal.Listener {
                     features.clear();
                     featuresDirty = true;
                     backlight.invalidate();
+                    if (nowAwake && !power.isInteractive()) darkenKeyboard();
                 }
             }
         }
@@ -203,18 +206,26 @@ final class KeyboardController implements KeyboardHal.Listener {
             lastBacklightGate = gate;
             Log.i("ShengKeyboard", "Backlight gate " + gate);
         }
-        if (!active || !awake || !verified) return;
+        if (!active || !awake || !verified || !power.isInteractive()) return;
         if (KeyboardProtocol.hasTouchpad(keyboardType) && featuresDirty
                 && features.send(KeyboardProtocol.TOUCHPAD, touchpadEnabled)) {
             featuresDirty = false;
         }
-        backlight.apply(KeyboardProtocol.hasBacklight(keyboardType),
-                value -> {
-                    boolean submitted = hal.send(KeyboardProtocol.backlight(value));
-                    if (submitted) automaticBacklight.submitted(value);
-                    Log.i("ShengKeyboard", "Backlight percent=" + value + " submitted=" + submitted);
-                    return submitted;
-                });
+        backlight.apply(KeyboardProtocol.hasBacklight(keyboardType), this::submitBacklight);
+    }
+
+    private void darkenKeyboard() {
+        // Use the existing link only. Never send POWER or start authentication in sleep.
+        if (attached && verified && KeyboardProtocol.hasBacklight(keyboardType)) {
+            backlight.screenOff(this::submitBacklight);
+        }
+    }
+
+    private boolean submitBacklight(int value) {
+        boolean submitted = hal.send(KeyboardProtocol.backlight(value));
+        if (submitted) automaticBacklight.submitted(value);
+        Log.i("ShengKeyboard", "Backlight percent=" + value + " submitted=" + submitted);
+        return submitted;
     }
 
     private boolean wakeIfNeeded() {
