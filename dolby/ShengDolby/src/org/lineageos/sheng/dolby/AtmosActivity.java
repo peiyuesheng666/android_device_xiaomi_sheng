@@ -39,9 +39,7 @@ public final class AtmosActivity extends Activity {
     private int pickerHint, pickerHarmanHint, pickerHistenHint, pickerViperHint, pickerBoseHint, pickerSelection;
     private HistenStatus pickerHistenStatus;
     private int checkedEffect = MiSoundAudition.UNKNOWN;
-    private TextView listenStatus, spatialStatus;
-    private LinearLayout spatialCard;
-    private MonetSwitch spatialSwitch;
+    private TextView listenStatus;
     private MiSoundAudition audition;
     private TextView toneValue, amountValue;
     private SeekBar amount;
@@ -58,7 +56,6 @@ public final class AtmosActivity extends Activity {
         @Override public void run() {
             if (checkedEffect == MiSoundAudition.XIAOMI) controller.refreshSpeakerScene();
             audition.refreshBoseAvailability();
-            updateSpatial();
             if (!dragging && (seen != controller.getState().version
                     || (checkedEffect == MiSoundAudition.BOSE && shownBoseProgram != currentBoseProgram()))) update();
             if (effectPicker != null && effectPicker.isShowing()
@@ -238,14 +235,6 @@ public final class AtmosActivity extends Activity {
         listenStatus.setPaddingRelative(dp(20), 0, dp(20), dp(12));
         listenStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         power.addView(listenStatus);
-        spatialCard = section(content);
-        spatialCard.setPaddingRelative(dp(20), 0, dp(20), dp(8));
-        spatialSwitch = new MonetSwitch(this, false, accent, onAccent, tonal, outline, colors(primary));
-        spatialSwitch.setText(R.string.spatial_title);
-        spatialSwitch.setOnClickListener(v -> controller.setSpatialWanted((String) spatialSwitch.getTag(), spatialSwitch.isChecked()));
-        spatialStatus = text(R.string.disabled, 14, false);
-        spatialCard.addView(spatialSwitch);
-        spatialCard.addView(spatialStatus);
         sceneCard = section(content);
         sceneLabel = text(R.string.sound_mode, 17, true);
         sceneValue = text(R.string.waiting, 14, false);
@@ -367,27 +356,8 @@ public final class AtmosActivity extends Activity {
         return baseReady ? 0 : R.string.spatial_unavailable;
     }
 
-    private void updateSpatial() {
-        boolean shown = checkedEffect == MiSoundAudition.OREALITY;
-        spatialCard.setVisibility(shown ? View.VISIBLE : View.GONE);
-        if (!shown) return;
-
-        AtmosApplication.State state = controller.getState();
-        String key = controller.spatialKey();
-        int hint = spatialDetailHint(key, controller.spatialHint(),
-                state.selectedEffect == checkedEffect && state.ready && !state.failed);
-        boolean wanted = controller.spatialWanted(key);
-        spatialSwitch.setTag(key);
-        spatialSwitch.setChecked(wanted);
-        spatialSwitch.setEnabled(hint == 0);
-        String message = hint != 0 ? getString(hint)
-                : wanted ? controller.spatialStatus() : getString(R.string.disabled);
-        if (message.isEmpty()) message = getString(R.string.spatial_attach);
-        if (!message.contentEquals(spatialStatus.getText())) spatialStatus.setText(message);
-    }
 
     private void update() {
-        updateSpatial();
         AtmosApplication.State state = controller.getState(); seen = state.version; updating = true;
         int scene = sceneIndex(state.miScene);
         boolean showScene = scene >= 0 && checkedEffect == MiSoundAudition.XIAOMI && state.selectedEffect == checkedEffect && state.ready;
