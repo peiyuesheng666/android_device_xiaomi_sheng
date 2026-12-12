@@ -52,15 +52,6 @@ __attribute__((visibility("default"))) OemCameraModule HAL_MODULE_INFO_SYM = {};
 namespace {
 OemCameraApi* original = nullptr;
 
-// Preserve the OEM rear mounting angle. Only the mirrored front needs correction.
-bool correctedOrientation(uint8_t facing, int32_t old, int32_t* corrected) {
-    if (facing == ANDROID_LENS_FACING_FRONT && old == 270) {
-        *corrected = 0;
-        return true;
-    }
-    return false;
-}
-
 // Expose only the OEM-declared QCFA JPEG output size; the session adapter
 // below selects the original full-resolution capture path for these streams.
 // Do not claim Android UHR support or alter the original camera metadata.
@@ -179,9 +170,6 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
         find_camera_metadata_ro_entry(input, ANDROID_SENSOR_ORIENTATION, &orientation) ||
         facing.type != TYPE_BYTE || facing.count != 1 ||
         orientation.type != TYPE_INT32 || orientation.count != 1) return 0;
-    int32_t corrected;
-    corrected = orientation.data.i32[0];
-    correctedOrientation(facing.data.u8[0], orientation.data.i32[0], &corrected);
     // Camera module characteristics must remain valid for the provider lifetime.
     // Keep the OEM buffer read-only and retain one stable clone per OEM buffer.
     static MetadataCache* cache = new MetadataCache;
@@ -194,12 +182,8 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
     camera_metadata_t* copy = allocate_camera_metadata(get_camera_metadata_entry_count(input)+8, get_camera_metadata_data_count(input)+8192);
     if (copy && append_camera_metadata(copy,input)) { free_camera_metadata(copy); return -EINVAL; }
     if (!copy) return -ENOMEM;
-    int result = update_camera_metadata_entry(copy, orientation.index, &corrected, 1, nullptr);
-    if (result) {
-        free_camera_metadata(copy);
-        return -EINVAL;
-    }
-    result = bridgeQcfaJpeg(copy,input);
+    // Preserve both OEM sensor orientations when adding capture modes.
+    int result = bridgeQcfaJpeg(copy,input);
     if (!result) result = bridgeHfr(copy,input);
     if (result) { free_camera_metadata(copy); return -EINVAL; }
     cache->copies.emplace(input, copy);
@@ -376,7 +360,7 @@ __attribute__((constructor)) void initialize() {
     }
     module->common.dso = handle;
     installAdapter(raw);
-    ALOGI("Loaded OEM module with landscape sensor orientation adapter");
+    ALOGI("Loaded OEM module with original sensor orientations");
 }
 #endif
 }  // namespace
