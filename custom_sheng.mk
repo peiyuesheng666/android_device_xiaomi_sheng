@@ -37,7 +37,7 @@ PRODUCT_PACKAGES += ShengAttentionOverlay
 PRODUCT_PACKAGES += ParanoidSenseResOverlaySheng
 
 # Use the standard CameraX controls and capture orientation.
-PRODUCT_PACKAGES += Aperture
+PRODUCT_PACKAGES += ShengPixelAperture
 
 # Apply identity and policy to this product rather than inheriting base defaults.
 include device/xiaomi/sheng/product-common.mk

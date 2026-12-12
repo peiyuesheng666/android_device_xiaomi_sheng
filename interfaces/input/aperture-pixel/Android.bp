@@ -11,20 +11,25 @@ genrule {
     name: "sheng_pixel_aperture_capture_src",
     srcs: ["java/org/lineageos/aperture/viewmodels/CameraViewModel.kt"],
     out: ["CameraViewModel.kt"],
-    // On sheng, natural landscape reads 270 degrees from OrientationEventListener.
-    // Convert its UI-only angle to panel coordinates before quantization.
-    cmd: "test $$(grep -Fc 'cameraController.takePicture(' $(in)) -eq 2 && " +
-        "test $$(grep -Fc 'Rotation.fromDegreesInAperture(orientation)' $(in)) -eq 1 && " +
-        "sed -e '/^import androidx.camera.view.LifecycleCameraController$$/a import androidx.camera.view.takeShengPicture' " +
-        "-e 's/Rotation\\.fromDegreesInAperture(orientation)/Rotation.fromDegreesInAperture((orientation + 90) % 360)/' " +
-        "-e 's/cameraController\\.takePicture(/cameraController.takeShengPicture(/g' $(in) > $(out)",
+    tool_files: ["record.sed"],
+    cmd: "sed -f $(location record.sed) $(in) > $(out) && " +
+        "grep -q 'setVideoCaptureMuxerFactory' $(out) && grep -q 'shengMuxer.slowMotion =' $(out)",
+}
+
+genrule {
+    name: "sheng_aperture_activity_src",
+    srcs: ["java/org/lineageos/aperture/CameraActivity.kt"],
+    out: ["CameraActivity.kt"],
+    tool_files: ["activity.sed"],
+    cmd: "sed -f $(location activity.sed) $(in) > $(out) && " +
+        "grep -q 'viewModel.slowMotion.value = true' $(out)",
 }
 
 android_app {
     name: "ShengPixelAperture",
 
-    srcs: ["java/**/*.kt", "ShengStillRotation.kt", ":sheng_pixel_aperture_capture_src"],
-    exclude_srcs: ["java/org/lineageos/aperture/viewmodels/CameraViewModel.kt"],
+    srcs: ["java/**/*.kt", "ShengSlowMotion.kt", ":sheng_pixel_aperture_capture_src", ":sheng_aperture_activity_src"],
+    exclude_srcs: ["java/org/lineageos/aperture/viewmodels/CameraViewModel.kt", "java/org/lineageos/aperture/CameraActivity.kt"],
     resource_dirs: ["res"],
     manifest: "AndroidManifest.xml",
 
