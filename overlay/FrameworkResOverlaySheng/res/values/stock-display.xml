@@ -60,7 +60,8 @@
     <item>240</item>
     <item>255</item>
   </integer-array>
-  <integer name="config_screenBrightnessSettingMinimum">5</integer>
+  <!-- The first nonzero framework step maps to panel code 16, above the calibrated floor of 7. -->
+  <integer name="config_screenBrightnessSettingMinimum">2</integer>
   <integer name="config_screenBrightnessSettingMaximum">255</integer>
   <integer name="config_screenBrightnessSettingDefault">67</integer>
   <integer name="config_screenBrightnessDim">5</integer>

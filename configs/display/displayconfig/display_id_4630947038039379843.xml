@@ -35,6 +35,11 @@
             <nits>900.0</nits>
         </point>
     </screenBrightnessMap>
+    <!-- Temporary slider updates already bypass ramps. Keep the stock slow rates. -->
+    <screenBrightnessRampFastDecrease>8.0</screenBrightnessRampFastDecrease>
+    <screenBrightnessRampFastIncrease>8.0</screenBrightnessRampFastIncrease>
+    <screenBrightnessRampSlowDecrease>0.23228346</screenBrightnessRampSlowDecrease>
+    <screenBrightnessRampSlowIncrease>0.23228346</screenBrightnessRampSlowIncrease>
     
     <highBrightnessMode enabled="true">
         
