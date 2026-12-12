@@ -18,6 +18,9 @@ apexd.config.erofs_file_backed_mount=false
 # CameraX
 ro.camerax.extensions.enabled=true
 
+# SurfaceFlinger GPU composition
+debug.renderengine.backend=skiavkthreaded
+
 # HWUI
 debug.hwui.skia_atrace_enabled=false
 ro.hwui.drop_shadow_cache_size=6

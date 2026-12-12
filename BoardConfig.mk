@@ -262,6 +262,10 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/interfaces/lights/sepolicy/vendor
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/interfaces/input/stylus/sepolicy/system_ext/public
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/interfaces/input/stylus/sepolicy/system_ext/private
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/interfaces/input/stylus/sepolicy/vendor
+
+# Graphics
+TARGET_USES_VULKAN := true
+
 TARGET_VENDOR_PROP := $(DEVICE_PATH)/properties/vendor.prop
 TARGET_ODM_PROP := $(DEVICE_PATH)/properties/odm.prop
 TARGET_SYSTEM_PROP := $(DEVICE_PATH)/properties/system.prop
