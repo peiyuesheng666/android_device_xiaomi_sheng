@@ -5,4 +5,6 @@
     <string name="performance_summary">请求原厂性能优先模式，保留过热保护。</string>
     <string name="charge_summary">接电且亮屏时请求原厂快充，息屏后恢复默认。</string>
     <string name="error">未能应用电池模式</string>
+    <string name="full">完全解除温控与充电限制</string>
+    <string name="full_summary">优先使用 19 档，亮屏和息屏均请求有线快充。保留过热保护，关闭后恢复前两项设置。</string>
 </resources>

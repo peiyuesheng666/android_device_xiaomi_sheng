@@ -10,7 +10,7 @@ import java.util.ArrayList;
 public final class ModeProvider extends ContentProvider {
     private static final String PREFIX = "com.android.settings.";
     private static final String URI = "content://org.lineageos.sheng.batterymodes.settings";
-    private static final String[] KEYS = {"sheng_performance", "sheng_screen_charge"};
+    private static final String[] KEYS = {"sheng_performance", "sheng_screen_charge", "sheng_full_charge"};
 
     @Override public boolean onCreate() { return true; }
 
@@ -26,7 +26,7 @@ public final class ModeProvider extends ContentProvider {
                 entry.putString(PREFIX + "category", PREFIX + "category.ia.battery");
                 entry.putString(PREFIX + "keyhint", name);
                 entry.putString(PREFIX + "title", getContext().getString(name.equals(KEYS[0])
-                        ? R.string.performance : R.string.charge));
+                        ? R.string.performance : name.equals(KEYS[2]) ? R.string.full : R.string.charge));
                 entry.putString(PREFIX + "group_key", "percentage_category");
                 entry.putString(PREFIX + "switch_uri", URI);
                 entry.putString(PREFIX + "summary_uri", URI);
@@ -38,19 +38,20 @@ public final class ModeProvider extends ContentProvider {
             return result;
         }
         boolean charge = KEYS[1].equals(key);
-        if (!charge && !KEYS[0].equals(key)) return null;
+        boolean full = KEYS[2].equals(key);
+        if (!full && !charge && !KEYS[0].equals(key)) return null;
         Modes modes = (Modes) getContext().getApplicationContext();
         switch (method) {
             case "isChecked":
-                result.putBoolean("checked_state", modes.enabled(charge));
+                result.putBoolean("checked_state", full ? modes.full() : modes.enabled(charge));
                 break;
             case "getDynamicSummary":
-                result.putString(PREFIX + "summary", getContext().getString(charge
+                result.putString(PREFIX + "summary", getContext().getString(full ? R.string.full_summary : charge
                         ? R.string.charge_summary : R.string.performance_summary));
                 break;
             case "onCheckedChanged":
-                boolean ok = extras.containsKey("checked_state") && modes.change(charge,
-                        extras.getBoolean("checked_state"));
+                boolean ok = extras.containsKey("checked_state") && (full ? modes.changeFull(extras.getBoolean("checked_state")) : modes.change(charge,
+                        extras.getBoolean("checked_state")));
                 result.putBoolean("set_checked_error", !ok);
                 if (!ok) result.putString("set_checked_error_message", getContext().getString(R.string.error));
                 getContext().getContentResolver().notifyChange(Uri.parse(URI + "/isChecked/" + key), null);

@@ -5,4 +5,6 @@
     <string name="performance_summary">Request performance priority. Thermal protection remains active.</string>
     <string name="charge_summary">Request fast charging while plugged in with the screen on.</string>
     <string name="error">Could not apply battery mode</string>
+    <string name="full">Relax thermal and charging limits</string>
+    <string name="full_summary">Request profile 19 and wired fast charging with the screen on or off. Overrides both switches. Overheat protection remains active.</string>
 </resources>
