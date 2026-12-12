@@ -1,0 +1,8 @@
+android_app {
+    name: "ShengBatteryModes",
+    platform_apis: true,
+    certificate: "platform",
+    product_specific: true,
+    srcs: ["src/**/*.java"],
+    optimize: { enabled: false },
+}

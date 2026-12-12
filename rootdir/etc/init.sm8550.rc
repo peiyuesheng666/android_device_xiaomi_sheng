@@ -269,3 +269,21 @@ service vendor.audio-hal /vendor/bin/hw/android.hardware.audio.service
     task_profiles ProcessCapacityHigh HighPerformance
     onrestart restart audioserver
     socket audio_us_socket_0 seqpacket 0666 system system
+
+on property:sys.sheng.performance=0
+    write /sys/class/thermal/thermal_message/sconfig 0
+
+on property:sys.sheng.performance=1
+    write /sys/class/thermal/thermal_message/sconfig 1
+
+on property:sys.sheng.charge=0
+    write /sys/class/thermal/thermal_message/charger_temp 0
+
+on property:sys.sheng.charge=8
+    write /sys/class/thermal/thermal_message/charger_temp 8
+
+on property:sys.sheng.performance=-1
+    write /sys/class/thermal/thermal_message/sconfig -1
+
+on property:sys.sheng.charge=-1
+    write /sys/class/thermal/thermal_message/charger_temp -1

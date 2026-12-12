@@ -4,3 +4,8 @@ sys.sheng.face.test_result u:object_r:sheng_face_test_prop:s0 exact string
 persist.sys.sheng.indicator u:object_r:sheng_indicator_prop:s0 exact bool
 ro.audio.stereo_spatialization_transaural_enabled u:object_r:audio_config_prop:s0 exact bool
 ro.audio.stereo_spatialization_binaural_enabled u:object_r:audio_config_prop:s0 exact bool
+
+sys.sheng.performance u:object_r:sheng_modes_prop:s0 exact int
+sys.sheng.charge u:object_r:sheng_modes_prop:s0 exact int
+sys.sheng.performance.saved u:object_r:sheng_modes_prop:s0 exact string
+sys.sheng.charge.saved u:object_r:sheng_modes_prop:s0 exact string

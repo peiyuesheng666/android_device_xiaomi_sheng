@@ -1,0 +1,9 @@
+
+type sheng_modes_app, domain, coredomain;
+app_domain(sheng_modes_app)
+binder_use(sheng_modes_app)
+binder_call(sheng_modes_app, system_server)
+allow sheng_modes_app { app_api_service system_api_service }:service_manager find;
+system_restricted_prop(sheng_modes_prop)
+set_prop(sheng_modes_app, sheng_modes_prop)
+r_dir_file(sheng_modes_app, sysfs_thermal)

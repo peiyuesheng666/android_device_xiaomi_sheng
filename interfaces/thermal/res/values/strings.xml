@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Battery modes</string>
+    <string name="performance">Relax thermal limits</string>
+    <string name="charge">Relax screen-on charging limits</string>
+    <string name="performance_summary">Request performance priority. Thermal protection remains active.</string>
+    <string name="charge_summary">Request fast charging while plugged in with the screen on.</string>
+    <string name="error">Could not apply battery mode</string>
+</resources>

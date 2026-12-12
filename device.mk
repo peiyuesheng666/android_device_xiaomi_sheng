@@ -406,6 +406,7 @@ PRODUCT_SOONG_NAMESPACES += \
     vendor/qcom/opensource/usb/etc
 
 # Thermal
+PRODUCT_PACKAGES += ShengBatteryModes
 # Stock mi_thermald map and cooling devices, paired with the ODM profiles.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/thermal/thermal-map.conf:$(TARGET_COPY_OUT_VENDOR)/etc/thermal-map.conf \

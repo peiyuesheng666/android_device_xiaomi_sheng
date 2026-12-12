@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">电池模式</string>
+    <string name="performance">解除温控</string>
+    <string name="charge">解除亮屏充电速率限制</string>
+    <string name="performance_summary">请求原厂性能优先模式，保留过热保护。</string>
+    <string name="charge_summary">接电且亮屏时请求原厂快充，息屏后恢复默认。</string>
+    <string name="error">未能应用电池模式</string>
+</resources>
