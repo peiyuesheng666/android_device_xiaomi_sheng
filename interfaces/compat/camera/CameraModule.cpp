@@ -162,7 +162,7 @@ struct MetadataCache {
     std::map<const camera_metadata_t*, camera_metadata_t*> copies;
 };
 
-int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** output) {
+int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** output, bool primary = false) {
     *output = input;
     if (!input) return 0;
     camera_metadata_ro_entry_t facing{}, orientation{};
@@ -185,6 +185,18 @@ int correctedMetadata(const camera_metadata_t* input, const camera_metadata_t** 
     // Preserve both OEM sensor orientations when adding capture modes.
     int result = bridgeQcfaJpeg(copy,input);
     if (!result) result = bridgeHfr(copy,input);
+    camera_metadata_entry_t caps{}, profiles{};
+    if (!result && primary && facing.data.u8[0] == ANDROID_LENS_FACING_BACK &&
+        !find_camera_metadata_entry(copy, ANDROID_REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP, &profiles) &&
+        profiles.count == 3 && profiles.data.i64[0] == ANDROID_REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HLG10 &&
+        !find_camera_metadata_entry(copy, ANDROID_REQUEST_AVAILABLE_CAPABILITIES, &caps)) {
+        std::vector<uint8_t> values(caps.data.u8, caps.data.u8 + caps.count);
+        constexpr uint8_t ten = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_DYNAMIC_RANGE_TEN_BIT;
+        if (std::find(values.begin(), values.end(), ten) == values.end()) {
+            values.push_back(ten);
+            result = update_camera_metadata_entry(copy, caps.index, values.data(), values.size(), nullptr);
+        }
+    }
     if (result) { free_camera_metadata(copy); return -EINVAL; }
     cache->copies.emplace(input, copy);
     *output = copy;
@@ -195,7 +207,7 @@ int getCameraInfo(int id, camera_info* info) {
     int result = original->get_camera_info(id, info);
     if (result || !info) return result;
     result = correctedMetadata(info->static_camera_characteristics,
-                               &info->static_camera_characteristics);
+                               &info->static_camera_characteristics, id == 0);
     if (result) return result;
     camera_metadata_ro_entry_t entry{};
     if (info->static_camera_characteristics &&
@@ -253,6 +265,12 @@ int configureCamera(const camera3_device_t* device, camera3_stream_configuration
         config->session_parameters = parameters;
     }
     uint32_t actualMode = config->operation_mode;
+    // CamX only negotiates P010 buffers for JPEG/R if it selects the dataspace.
+    for (uint32_t i = 0; i < config->num_streams; ++i) {
+        auto* s = config->streams[i];
+        if (s->stream_type == CAMERA3_STREAM_OUTPUT && s->format == HAL_PIXEL_FORMAT_YCBCR_P010 &&
+            s->data_space == HAL_DATASPACE_BT2020_ITU_HLG) s->data_space = HAL_DATASPACE_UNKNOWN;
+    }
     int result = state->originalOps->configure_streams(device, config);
     config->operation_mode = savedMode;
     config->session_parameters = savedParameters;
