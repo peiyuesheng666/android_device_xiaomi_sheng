@@ -14,6 +14,8 @@ final class KeyboardStartupWake {
         next = now + 12000;
     }
 
+    long nextRefresh() { return usable && next < until ? next : 0; }
+
     boolean update(boolean available, long now) {
         if (!available) {
             usable = false;

@@ -41,6 +41,30 @@ final class KeyboardController implements KeyboardHal.Listener {
     private final KeyboardBacklight backlight = new KeyboardBacklight();
     private final KeyboardAutomaticBacklight automaticBacklight;
     private String lastBacklightGate;
+    private final KeyboardStartupWake lightWindow = new KeyboardStartupWake();
+    private final Runnable refreshLight = this::refreshLight;
+    private boolean lightUsable;
+
+    private void armLight(boolean enabled) {
+        worker.removeCallbacks(refreshLight);
+        if (!enabled) {
+            lightWindow.update(false, 0);
+            return;
+        }
+        lightWindow.resumed(true, android.os.SystemClock.uptimeMillis());
+        worker.postAtTime(refreshLight, lightWindow.nextRefresh());
+    }
+
+    private void refreshLight() {
+        if (!active || !verified || !lightUsable || !power.isInteractive()
+                || !KeyboardProtocol.hasBacklight(keyboardType)) return;
+        if (!lightWindow.update(true, android.os.SystemClock.uptimeMillis())) return;
+        // Refresh only the MCU. Never sample the hinge or extend on POWER replies.
+        if (!hal.send(KeyboardProtocol.feature(KeyboardProtocol.POWER, true))) return;
+        Log.i("ShengKeyboard", "Backlight window refresh");
+        long next = lightWindow.nextRefresh();
+        if (next != 0) worker.postAtTime(refreshLight, next);
+    }
     private final KeyboardBacklightWake backlightWake = new KeyboardBacklightWake();
     KeyboardController(Context context, Handler handler, Runnable changed) {
         worker = handler;
@@ -69,7 +93,9 @@ final class KeyboardController implements KeyboardHal.Listener {
         interactive = screenOn;
         boolean usableForLight = Boolean.TRUE.equals(connection)
                 && tabletMode == 0 && interactive;
-        if (backlightWake.update(brightness, automaticBacklight.enabled(), usableForLight, awake)) {
+        boolean adjusted = backlightWake.update(brightness, automaticBacklight.enabled(),
+                usableForLight, false);
+        if (adjusted && !awake) {
             // The MCU idles independently of screen state. An explicit user
             // adjustment needs a normal activation and its real awake reply.
             // Do not set awake optimistically or wake for ambient lux changes.
@@ -79,6 +105,12 @@ final class KeyboardController implements KeyboardHal.Listener {
             touchpadEnabled = enableTouchpad; featuresDirty = true;
         }
         int requested = automaticBacklight.resolve(usableForLight, brightness);
+        boolean lit = usableForLight && requested > 0;
+        if (lit != lightUsable || adjusted) {
+            lightUsable = lit;
+            armLight(lit);
+            if (lit && !awake) needsWake = true;
+        }
         backlight.update(connection, requested, tabletMode);
         // An unreadable state is not evidence that the keyboard was detached.
         updateOnWorker(connection == null ? attached : connection);
@@ -147,6 +179,7 @@ final class KeyboardController implements KeyboardHal.Listener {
     @Override public void onTransportLost() {
         hinge.listen(false);
         worker.post(changed);
+        armLight(false); lightUsable = false;
         cancel(); verified = false; attempts = 0; nextAttempt = 0; needsWake = true; awake = false;
     }
 
@@ -171,6 +204,8 @@ final class KeyboardController implements KeyboardHal.Listener {
                     && (value == 0 || value == 1)) {
                 boolean nowAwake = value == 1;
                 if (awake != nowAwake) {
+                    if (nowAwake && command == KeyboardProtocol.SLEEP && lightUsable
+                            && active && power.isInteractive()) armLight(true);
                     awake = nowAwake;
                     features.clear();
                     featuresDirty = true;
