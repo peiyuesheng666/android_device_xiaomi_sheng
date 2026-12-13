@@ -8,3 +8,4 @@ allow sheng_touch_app { app_api_service system_api_service }:service_manager fin
 type sheng_touch_app_data_file, file_type, data_file_type, core_data_file_type, app_data_file_type;
 allow sheng_touch_app sheng_touch_app_data_file:dir create_dir_perms;
 allow sheng_touch_app sheng_touch_app_data_file:{ file lnk_file } create_file_perms;
+hal_client_domain(sheng_touch_app, hal_lineage_touch)

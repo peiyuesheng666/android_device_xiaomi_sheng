@@ -11,12 +11,18 @@ import android.database.ContentObserver;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.IServiceCallback;
 import android.os.Looper;
+import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.PowerManager;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Display;
+
+import vendor.lineage.touch.IHighTouchPollingRate;
 
 /** Keeps the standard Android switch synchronized through the stock THP V2 ABI. */
 public final class ShengTouchApplication extends Application {
@@ -28,6 +34,39 @@ public final class ShengTouchApplication extends Application {
 
     private final Handler mMain = new Handler(Looper.getMainLooper());
     private Handler mWorker;
+    private Handler mRateWorker;
+    private static final String RATE = "high_touch_polling_rate_enable";
+    private static final String SERVICE = IHighTouchPollingRate.DESCRIPTOR + "/default";
+    private final Runnable mSyncRate = this::syncRate;
+    private final IServiceCallback mRegistration = new IServiceCallback.Stub() {
+        @Override public void onRegistration(String name, IBinder binder) {
+            requestRateSync();
+        }
+    };
+
+    private void requestRateSync() {
+        mRateWorker.removeCallbacks(mSyncRate);
+        mRateWorker.post(mSyncRate);
+    }
+
+    // The framework may still hold the previous binder after a HAL restart.
+    // Re-read the active user's preference and the live service on each event.
+    private void syncRate() {
+        try {
+            int user = ActivityManager.getCurrentUser();
+            int value = Settings.System.getIntForUser(getContentResolver(), RATE, -1, user);
+            if (value != 0 && value != 1) return;
+            IHighTouchPollingRate service = IHighTouchPollingRate.Stub.asInterface(
+                    ServiceManager.checkService(SERVICE));
+            if (service == null || service.getEnabled() == (value == 1)) return;
+            if (user != ActivityManager.getCurrentUser()
+                    || Settings.System.getIntForUser(getContentResolver(), RATE, -1, user) != value) return;
+            service.setEnabled(value == 1);
+            Log.i(TAG, "High report requested=" + value + " readback=" + service.getEnabled());
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "High report sync failed", e);
+        }
+    }
     private DisplayManager mDisplays;
     private PowerManager mPower;
     private long mGeneration;
@@ -50,6 +89,19 @@ public final class ShengTouchApplication extends Application {
         HandlerThread thread = new HandlerThread("ShengTouchControl");
         thread.start();
         mWorker = new Handler(thread.getLooper());
+        HandlerThread rateThread = new HandlerThread("ShengTouchRate");
+        rateThread.start();
+        mRateWorker = new Handler(rateThread.getLooper());
+        getContentResolver().registerContentObserver(Settings.System.getUriFor(RATE), false,
+                new ContentObserver(mMain) {
+                    @Override public void onChange(boolean selfChange) { requestRateSync(); }
+                }, UserHandle.USER_ALL);
+        try {
+            ServiceManager.registerForNotifications(SERVICE, mRegistration);
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "High report service notifications unavailable", e);
+        }
+        requestRateSync();
 
         getContentResolver().registerContentObserver(Settings.Secure.getUriFor(KEY), false,
                 new ContentObserver(mMain) {
@@ -78,6 +130,7 @@ public final class ShengTouchApplication extends Application {
                         Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                     displayChanged();
                 } else {
+                    requestRateSync();
                     reconcile();
                 }
             }
