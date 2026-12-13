@@ -68,16 +68,26 @@ public final class Modes extends Application {
                 return !active;
             }
             String target = active ? request : previous;
-            SystemProperties.set(prop, target);
-            for (int i = 0; i < 20; i++) {
-                if (target.equals(read(node))) {
-                    if (!active) SystemProperties.set(saved, "");
-                    return true;
-                }
-                SystemClock.sleep(20);
+            // Releasing sconfig (-1) alone leaves mi_thermald in MGAME.
+            // Select the default profile before releasing our own override.
+            if (!charge && !active && "-1".equals(previous)) {
+                if (!requestAndWait(prop, node, "0")) return false;
+                if (!"0".equals(read(node))) return false;
             }
+            if (!requestAndWait(prop, node, target)) return false;
+            if (!active) SystemProperties.set(saved, "");
+            return true;
         } catch (IOException | RuntimeException e) {
             Log.e("ShengModes", "Could not request mode", e);
+        }
+        return false;
+    }
+
+    private static boolean requestAndWait(String prop, String node, String target) throws IOException {
+        SystemProperties.set(prop, target);
+        for (int i = 0; i < 20; i++) {
+            if (target.equals(read(node))) return true;
+            SystemClock.sleep(20);
         }
         return false;
     }
