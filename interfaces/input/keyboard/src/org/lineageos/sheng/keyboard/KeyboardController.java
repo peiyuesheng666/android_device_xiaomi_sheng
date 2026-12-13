@@ -16,8 +16,13 @@ final class KeyboardController implements KeyboardHal.Listener {
     private final Handler worker;
     private final Handler authWorker;
     private final KeyboardHal hal;
-    private final KeyboardHinge hinge;
     private final MiDevAuthClient auth;
+    final KeyboardHinge hinge;
+    private final Runnable changed;
+    private final Runnable retry = this::retryLink;
+    private boolean interactive;
+
+    private void retryLink() { if (active && !verified) updateOnWorker(attached); }
     private final PowerManager power;
     private final KeyboardFeatureCommands features;
     private volatile int generation;
@@ -37,56 +42,49 @@ final class KeyboardController implements KeyboardHal.Listener {
     private final KeyboardAutomaticBacklight automaticBacklight;
     private String lastBacklightGate;
     private final KeyboardBacklightWake backlightWake = new KeyboardBacklightWake();
-    private final KeyboardStartupWake startupWake = new KeyboardStartupWake();
-    private boolean lightUsable;
-
-    KeyboardController(Context context) {
-        HandlerThread thread = new HandlerThread("sheng-keyboard-link"); thread.start();
-        worker = new Handler(thread.getLooper());
-        hinge = new KeyboardHinge(context, worker);
-        automaticBacklight = new KeyboardAutomaticBacklight(context, worker);
+    KeyboardController(Context context, Handler handler, Runnable changed) {
+        worker = handler;
+        this.changed = changed;
+        hinge = new KeyboardHinge(context, worker, changed);
+        automaticBacklight = new KeyboardAutomaticBacklight(context, worker, changed);
         HandlerThread authThread = new HandlerThread("sheng-keyboard-auth"); authThread.start();
         authWorker = new Handler(authThread.getLooper());
         power = context.getSystemService(PowerManager.class);
         hal = new KeyboardHal(worker, this);
+        auth = new MiDevAuthClient(context, () -> worker.post(() -> {
+            if (!active || verified || running) return;
+            attempts = 0;
+            nextAttempt = 0;
+            retryLink();
+        }));
         features = new KeyboardFeatureCommands(new KeyboardFeatureCommands.Scheduler() {
             @Override public void postDelayed(Runnable task, long delay) { worker.postDelayed(task, delay); }
             @Override public void remove(Runnable task) { worker.removeCallbacks(task); }
         }, (command, enabled) -> hal.send(KeyboardProtocol.feature(command, enabled)),
                 () -> active && awake && verified);
-        auth = new MiDevAuthClient(context, () -> worker.post(() -> { nextAttempt = 0; attempts = 0; }));
     }
 
-    boolean angleBlocked() { return hinge.blocked(); }
-
-    void update(Boolean connection, boolean enableTouchpad, int brightness, int tabletMode) {
-        worker.post(() -> {
-            boolean usableForLight = Boolean.TRUE.equals(connection)
-                    && tabletMode == 0 && power.isInteractive();
-            lightUsable = usableForLight;
-            if (startupWake.update(usableForLight, android.os.SystemClock.uptimeMillis())) {
-                needsWake = true;
-                Log.i("ShengKeyboard", "Stock bounded startup activation");
-            }
-            if (backlightWake.update(brightness, automaticBacklight.enabled(), usableForLight, awake)) {
-                // The MCU idles independently of screen state. An explicit user
-                // adjustment needs a normal activation and its real awake reply.
-                // Do not set awake optimistically or wake for ambient lux changes.
-                needsWake = true;
-                startupWake.resumed(usableForLight, android.os.SystemClock.uptimeMillis());
-            }
-            if (touchpadEnabled != enableTouchpad) {
-                touchpadEnabled = enableTouchpad; featuresDirty = true;
-            }
-            int requested = automaticBacklight.resolve(Boolean.TRUE.equals(connection)
-                    && tabletMode == 0 && power.isInteractive(), brightness);
-            backlight.update(connection, requested, tabletMode);
-            // An unreadable state is not evidence that the keyboard was detached.
-            updateOnWorker(connection == null ? attached : connection);
-        });
+    void update(Boolean connection, boolean enableTouchpad, int brightness, int tabletMode,
+            boolean screenOn) {
+        interactive = screenOn;
+        boolean usableForLight = Boolean.TRUE.equals(connection)
+                && tabletMode == 0 && interactive;
+        if (backlightWake.update(brightness, automaticBacklight.enabled(), usableForLight, awake)) {
+            // The MCU idles independently of screen state. An explicit user
+            // adjustment needs a normal activation and its real awake reply.
+            // Do not set awake optimistically or wake for ambient lux changes.
+            needsWake = true;
+        }
+        if (touchpadEnabled != enableTouchpad) {
+            touchpadEnabled = enableTouchpad; featuresDirty = true;
+        }
+        int requested = automaticBacklight.resolve(usableForLight, brightness);
+        backlight.update(connection, requested, tabletMode);
+        // An unreadable state is not evidence that the keyboard was detached.
+        updateOnWorker(connection == null ? attached : connection);
     }
     private void updateOnWorker(boolean connected) {
-        boolean usable = connected && power.isInteractive();
+        boolean usable = connected && interactive;
         if (attached != connected || active != usable) {
             boolean screenOff = active && connected && !usable;
             attached = connected; active = usable;
@@ -96,7 +94,7 @@ final class KeyboardController implements KeyboardHal.Listener {
             if (!connected) { verified = false; keyboardType = -1; }
         }
         hinge.listen(usable && verified);
-        if (!usable) return;
+        if (!usable) { worker.removeCallbacks(retry); return; }
         if (verified) {
             if (!wakeIfNeeded()) return;
             applyFeatures();
@@ -104,28 +102,36 @@ final class KeyboardController implements KeyboardHal.Listener {
         }
         long now = android.os.SystemClock.uptimeMillis();
         if (running || now < nextAttempt) return;
-        if (attempts >= 5) { attempts = 0; nextAttempt = now + 30000; return; }
+        if (attempts >= 5) return;
+        ++attempts;
+        worker.removeCallbacks(retry);
+        worker.postDelayed(retry, 5000);
         // Dependency failures remain pending; they must never be recorded as success.
         nextAttempt = now + 5000;
         if (!hal.connect()) {
-            if (++attempts == 1) Log.w("ShengKeyboard", "Original keyboard HAL unavailable");
+            if (attempts == 1) Log.w("ShengKeyboard", "Original keyboard HAL unavailable");
             return;
         }
-        // Initial activation; subsequent startup refreshes are bounded to 120s.
+        // Activate only on a connection, wake or explicit adjustment.
         if (!wakeIfNeeded()) return;
         auth.bind();
         if (!auth.available()) return;
         running = true;
         final int epoch = generation;
-        ++attempts;
         authWorker.post(() -> authenticate(epoch));
     }
 
+    void resumeHinge() {
+        hinge.listen(active && verified && power.isInteractive());
+    }
+
+    void userUnlocked() {
+        if (!verified) { attempts = 0; nextAttempt = 0; }
+    }
+
     void firmwareReloaded() {
-        worker.post(() -> {
-            onTransportLost();
-            Log.i("ShengKeyboard", "MCU firmware reloaded; original authentication required again");
-        });
+        onTransportLost();
+        Log.i("ShengKeyboard", "MCU firmware reloaded; original authentication required again");
     }
 
     private void cancel() {
@@ -140,16 +146,18 @@ final class KeyboardController implements KeyboardHal.Listener {
 
     @Override public void onTransportLost() {
         hinge.listen(false);
+        worker.post(changed);
         cancel(); verified = false; attempts = 0; nextAttempt = 0; needsWake = true; awake = false;
     }
 
-    @Override public void onReply(byte[] reply) {
+    @Override public void onReply(byte[] reply, long received) {
         int command = reply[4] & 0xff;
         boolean fromKeyboard = (reply[2] & 0xff) == KeyboardProtocol.KEYBOARD;
         if (fromKeyboard && command == 0x64) {
-            hinge.onGravity(reply);
+            hinge.onGravity(reply, received);
             return;
         }
+        if (fromKeyboard && command == 0xa2) changed.run();
         if (fromKeyboard && reply[1] == 0x30 && command == KeyboardProtocol.VERSION) {
             int nextType = KeyboardProtocol.keyboardType(reply);
             if (nextType != keyboardType) backlight.invalidate();
@@ -163,12 +171,6 @@ final class KeyboardController implements KeyboardHal.Listener {
                     && (value == 0 || value == 1)) {
                 boolean nowAwake = value == 1;
                 if (awake != nowAwake) {
-                    // A real MCU sleep-status wake starts a fresh bounded window.
-                    // POWER acknowledgements from our 12s refresh must never renew it.
-                    if (nowAwake && active && power.isInteractive() && command == KeyboardProtocol.SLEEP) {
-                        startupWake.resumed(lightUsable, android.os.SystemClock.uptimeMillis());
-                        Log.i("ShengKeyboard", "MCU input wake: restart bounded light window");
-                    }
                     awake = nowAwake;
                     features.clear();
                     featuresDirty = true;
@@ -190,6 +192,8 @@ final class KeyboardController implements KeyboardHal.Listener {
             int reason = reply[6] & 0xff;
             if (reason == 100) {
                 cancel(); verified = false; attempts = 0; nextAttempt = 0;
+                hinge.listen(false);
+                worker.post(changed);
                 Log.i("ShengKeyboard", "Keyboard requested original authentication");
             } else if ((reason == 0 || reason == 1) && active) {
                 // Discovery is a normal response to MCU initialization, never a reset.
@@ -287,7 +291,7 @@ final class KeyboardController implements KeyboardHal.Listener {
                 Arrays.fill(token, (byte) 0);
             }
             Arrays.fill(uid, (byte) 0); Arrays.fill(challenge, (byte) 0); Arrays.fill(selected, (byte) 0);
-            outcome = verdict == 1 ? "verified with original online key" : "verified with original offline key";
+            outcome = verdict == 1 ? "verified by HAL with provisioned key" : "verified by HAL with offline key";
             success = true;
         } catch (Exception | LinkageError error) {
             // Do not expose OEM exception payloads, device IDs, keys or tokens.
@@ -297,10 +301,12 @@ final class KeyboardController implements KeyboardHal.Listener {
             final String status = outcome;
             worker.post(() -> {
                 running = false;
-                if (epoch != generation) return;
+                if (epoch != generation) { retryLink(); return; }
                 verified = accepted;
-                if (accepted) { featuresDirty = true; applyFeatures(); }
+                worker.removeCallbacks(retry);
+                if (accepted) { hinge.listen(active); featuresDirty = true; applyFeatures(); }
                 nextAttempt = android.os.SystemClock.uptimeMillis() + 5000;
+                if (!accepted && attempts < 5) worker.postAtTime(retry, nextAttempt);
                 Log.i("ShengKeyboard", "Original authentication " + status);
             });
         }

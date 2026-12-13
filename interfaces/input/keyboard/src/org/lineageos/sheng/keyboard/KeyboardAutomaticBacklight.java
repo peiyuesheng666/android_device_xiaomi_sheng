@@ -11,7 +11,7 @@ import android.provider.Settings;
 
 /** Read-only ambient sensing; never writes sensor or persist calibration data. */
 final class KeyboardAutomaticBacklight implements SensorEventListener {
-    private static final String AUTO = "sheng_keyboard_backlight_auto";
+    static final String AUTO = "sheng_keyboard_backlight_auto";
     private static final String EFFECTIVE = "sheng_keyboard_backlight_effective_percent";
     private final Context context;
     private final Handler worker;
@@ -21,7 +21,10 @@ final class KeyboardAutomaticBacklight implements SensorEventListener {
     private float filtered = -1;
     private int percent = -1;
 
-    KeyboardAutomaticBacklight(Context context, Handler worker) {
+    private final Runnable changed;
+
+    KeyboardAutomaticBacklight(Context context, Handler worker, Runnable changed) {
+        this.changed = changed;
         this.context = context; this.worker = worker;
         sensors = context.getSystemService(SensorManager.class);
         light = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
@@ -60,7 +63,7 @@ final class KeyboardAutomaticBacklight implements SensorEventListener {
         filtered = filtered < 0 ? event.values[0] : filtered * .8f + event.values[0] * .2f;
         int next = KeyboardLightCurve.percent(filtered);
         // A 10 percentage-point deadband avoids repeated small brightness commands.
-        if (percent < 0 || Math.abs(next - percent) >= 10) percent = next;
+        if (percent < 0 || Math.abs(next - percent) >= 10) { percent = next; changed.run(); }
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 }

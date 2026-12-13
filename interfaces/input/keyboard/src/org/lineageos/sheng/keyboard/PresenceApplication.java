@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.database.ContentObserver;
 import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -37,9 +38,14 @@ public final class PresenceApplication extends Application
     };
     private static final Pattern KEY = Pattern.compile("(?<![A-Za-z0-9_])Connected\\s*=");
     private static final Pattern VALUE = Pattern.compile("\\s*\\[\\s*([01])\\s*\\]");
-    private static final long POLL_MS = 250;
-    private static final long DEBOUNCE_MS = 1000;
-
+    private static final String IME = Settings.Secure.SHOW_IME_WITH_HARD_KEYBOARD;
+    private KeyboardFold fold;
+    private int tabletMode = -1;
+    private boolean screenOn;
+    private boolean endpointsChanged = true;
+    private Boolean lastConnection;
+    private Boolean imeApplied;
+    private final Runnable refresh = this::reconcile;
     private Handler handler;
     private InputManager manager;
     private PowerManager power;
@@ -48,12 +54,9 @@ public final class PresenceApplication extends Application
     private KeyboardController controller;
     private Set<String> owned = new HashSet<>();
     private int bootCount = -1;
-    private Boolean pending;
     private Boolean applied;
-    private long pendingSince;
     private long nextErrorLog;
     private long firmwareGeneration = -1;
-    private final Runnable poll = this::pollOnce;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -61,21 +64,54 @@ public final class PresenceApplication extends Application
                 .getSharedPreferences("pogo_input_ownership", Context.MODE_PRIVATE);
         manager = getSystemService(InputManager.class);
         power = getSystemService(PowerManager.class);
-        controller = new KeyboardController(this);
         HandlerThread worker = new HandlerThread("sheng-keyboard-presence");
         worker.start();
         handler = new Handler(worker.getLooper());
+        controller = new KeyboardController(this, handler, this::reconcile);
+        fold = controller.hinge.fold;
+        fold.awaitingOpen = journal.contains("imeBeforeFold");
+        screenOn = power.isInteractive();
         KeyboardPointerReceiver.register(this, handler);
         IntentFilter screenFilter = new IntentFilter();
         screenFilter.addAction(Intent.ACTION_SCREEN_ON);
         screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        screenFilter.addAction(Intent.ACTION_USER_UNLOCKED);
         registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                schedulePoll();
+                screenOn = !Intent.ACTION_SCREEN_OFF.equals(intent.getAction()) && power.isInteractive();
+                if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) controller.userUnlocked();
+                reconcile();
             }
         }, screenFilter, null, handler, Context.RECEIVER_NOT_EXPORTED);
         manager.registerInputDeviceListener(this, handler);
-        handler.post(poll);
+        manager.registerOnTabletModeChangedListener((when, back) -> {
+            tabletMode = back ? 1 : 0;
+            fold.hall(back);
+            if (back) {
+                controller.hinge.listen(false);
+                // Do not put sysfs discovery in front of a Hall close edge.
+                try {
+                    prepareJournal();
+                    if (input == null) input = new InputAccess();
+                    applyState(lastConnection);
+                } catch (Exception error) {
+                    Log.w(TAG, "Hall close failed; reconciling current endpoints", error);
+                    reconcile();
+                }
+            } else {
+                // Arm both sources before sysfs reads. A release alone never enables input.
+                controller.resumeHinge();
+                reconcile();
+            }
+        }, handler);
+        ContentObserver settings = new ContentObserver(handler) {
+            @Override public void onChange(boolean self) { reconcile(); }
+        };
+        getContentResolver().registerContentObserver(Settings.System.getUriFor("touchpad_enabled"), false, settings);
+        for (String key : new String[]{KeyboardBacklight.SETTING, KeyboardAutomaticBacklight.AUTO}) {
+            getContentResolver().registerContentObserver(Settings.Secure.getUriFor(key), false, settings);
+        }
+        handler.post(refresh);
     }
 
     static Boolean connected(String text) {
@@ -123,21 +159,22 @@ public final class PresenceApplication extends Application
     }
 
     private void disableDisconnected() throws Exception {
-        for (int id : input.ids()) {
+        Set<String> next = new HashSet<>(owned);
+        int[] ids = input.ids();
+        int count = 0;
+        for (int id : ids) {
             InputDevice device = input.device(id);
             if (!pogo(device) || !device.isEnabled()) continue;
             String descriptor = device.getDescriptor();
             if (descriptor == null || descriptor.isEmpty()) {
                 throw new IllegalStateException("Pogo input has no stable identity");
             }
-            if (!owned.contains(descriptor)) {
-                Set<String> next = new HashSet<>(owned);
-                next.add(descriptor);
-                // Persist before the RPC: process death cannot discard a completed disable.
-                saveOwned(next);
-            }
-            input.disable(id);
+            next.add(descriptor);
+            ids[count++] = id;
         }
+        // One durable write for the complete group before any disable RPC.
+        if (!next.equals(owned)) saveOwned(next);
+        for (int i = 0; i < count; i++) input.disable(ids[i]);
     }
 
     private void restoreOwned() throws Exception {
@@ -156,7 +193,28 @@ public final class PresenceApplication extends Application
         if (!next.equals(owned)) saveOwned(next);
     }
 
-    private void pollOnce() {
+    private void syncIme() {
+        if (imeApplied != null && imeApplied == fold.awaitingOpen) return;
+        String key = "imeBeforeFold";
+        if (fold.awaitingOpen) {
+            if (!journal.contains(key)) {
+                String original = Settings.Secure.getString(getContentResolver(), IME);
+                if (!journal.edit().putString(key, original == null ? "" : original).commit())
+                    throw new IllegalStateException("Cannot save IME preference");
+            }
+            if (Settings.Secure.getInt(getContentResolver(), IME, 0) != 1
+                    && !Settings.Secure.putInt(getContentResolver(), IME, 1))
+                throw new IllegalStateException("Cannot allow IME");
+        } else if (journal.contains(key)) {
+            String original = journal.getString(key, "");
+            if (!Settings.Secure.putString(getContentResolver(), IME, original.isEmpty() ? null : original)
+                    || !journal.edit().remove(key).commit())
+                throw new IllegalStateException("Cannot restore IME preference");
+        }
+        imeApplied = fold.awaitingOpen;
+    }
+
+    private void reconcile() {
         try {
             prepareJournal();
             if (input == null) input = new InputAccess();
@@ -184,35 +242,15 @@ public final class PresenceApplication extends Application
                     controller.firmwareReloaded();
                 }
                 firmwareGeneration = nextGeneration;
-            } catch (java.nio.file.NoSuchFileException stockKernel) {
+            } catch (java.io.IOException | NumberFormatException stockKernel) {
                 // The stock transport manages its firmware lifecycle itself.
             }
-            int tabletMode = input.tabletMode();
-            boolean angleBlocked = controller.angleBlocked();
-            controller.update(state, !angleBlocked && tabletMode == 0 && Settings.System.getInt(
-                    getContentResolver(), "touchpad_enabled", 1) != 0,
-                    Settings.Secure.getInt(getContentResolver(), KeyboardBacklight.SETTING, -1),
-                    KeyboardBacklight.foldMode(tabletMode, angleBlocked));
-            Boolean usable = state != null && !state || tabletMode == 1 ? Boolean.FALSE
-                    : Boolean.TRUE.equals(state) && tabletMode == 0 ? Boolean.valueOf(!angleBlocked) : null;
-            if (usable == null) {
-                pending = null;
-                applied = null;
-                restoreOwned(); // Unknown must not leave real keyboard input blocked.
-                throw new IllegalStateException("Connection or fold state unavailable");
+            if (tabletMode < 0) {
+                tabletMode = input.tabletMode();
+                if (tabletMode >= 0) fold.hall(tabletMode == 1);
             }
-            long now = SystemClock.uptimeMillis();
-            if (!usable.equals(pending)) { pending = usable; pendingSince = now; }
-            // A folded cover must stop delivering input promptly. Reattachment is
-            // debounced before restoring the endpoints owned by this service.
-            if (tabletMode == 1 || now - pendingSince >= DEBOUNCE_MS) {
-                if (usable) restoreOwned(); else disableDisconnected();
-                if (!usable.equals(applied)) {
-                    applied = usable;
-                    Log.i(TAG, "Pogo connected=" + state + " folded=" + (tabletMode == 1)
-                            + " angleBlocked=" + angleBlocked + " usable=" + usable);
-                }
-            }
+            if (state != null) lastConnection = state;
+            applyState(state);
         } catch (Exception error) {
             long now = SystemClock.uptimeMillis();
             if (now >= nextErrorLog) {
@@ -220,18 +258,36 @@ public final class PresenceApplication extends Application
                         + ": " + error.getMessage());
                 nextErrorLog = now + 30000;
             }
-        } finally {
-            handler.removeCallbacks(poll);
-            if (power == null || power.isInteractive()) {
-                handler.postDelayed(poll, POLL_MS);
-            }
         }
     }
 
-    private void schedulePoll() { handler.removeCallbacks(poll); handler.post(poll); }
-    @Override public void onInputDeviceAdded(int id) { schedulePoll(); }
-    @Override public void onInputDeviceRemoved(int id) { schedulePoll(); }
-    @Override public void onInputDeviceChanged(int id) { schedulePoll(); }
+    private void applyState(Boolean state) throws Exception {
+        boolean blocked = fold.awaitingOpen || tabletMode == 1;
+        Boolean usable = blocked || Boolean.FALSE.equals(state) ? Boolean.FALSE
+                : Boolean.TRUE.equals(state) && tabletMode == 0 ? Boolean.TRUE : null;
+        if (usable != null && (endpointsChanged || !usable.equals(applied))) {
+            if (usable) restoreOwned(); else disableDisconnected();
+            endpointsChanged = false;
+            if (!usable.equals(applied)) Log.i(TAG, "Pogo connected=" + state
+                    + " hall=" + tabletMode + " awaitingOpen=" + fold.awaitingOpen + " usable=" + usable);
+            applied = usable;
+        }
+        try { syncIme(); }
+        catch (RuntimeException error) { Log.w(TAG, "IME preference pending", error); }
+        controller.update(state, !blocked && tabletMode == 0 && Settings.System.getInt(
+                getContentResolver(), "touchpad_enabled", 1) != 0,
+                Settings.Secure.getInt(getContentResolver(), KeyboardBacklight.SETTING, -1),
+                KeyboardBacklight.foldMode(tabletMode, blocked), screenOn && power.isInteractive());
+    }
+
+    private void inputChanged() {
+        endpointsChanged = true;
+        handler.removeCallbacks(refresh);
+        handler.post(refresh);
+    }
+    @Override public void onInputDeviceAdded(int id) { inputChanged(); }
+    @Override public void onInputDeviceRemoved(int id) { inputChanged(); }
+    @Override public void onInputDeviceChanged(int id) { inputChanged(); }
 
     /** The same Binder ABI validated by the device-only presence probe. */
     private static final class InputAccess {

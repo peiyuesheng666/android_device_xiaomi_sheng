@@ -1,10 +1,8 @@
 # 键盘连接与翻折输入
 
-`ShengKeyboardPresence` 是安装在 `product/priv-app` 的平台签名常驻应用。它结合键盘缓存连接状态与系统 `IInputManager.isInTabletMode()` 接口管理外设输入。
+`ShengKeyboardPresence` 监听 InputManager 的平板模式、输入设备、亮灭屏及设置变化。背吸对应 `SW_TABLET_MODE`，与合盖息屏的 `SW_LID` 分开处理。连接状态由 `_version176x` 或 `nanodev0/connection` 确认，不能仅凭输入节点存在判断。
 
-内核会长期注册 Xiaomi HID 端点，因此输入节点存在不代表键盘已连接。连接状态读取 `_version176x` 缓存；保护盖翻折状态来自 `SW_TABLET_MODE`，与控制合盖息屏的 `SW_LID` 分开处理。
-
-应用只控制匹配 Xiaomi 厂商、产品及名称的键盘端点。拆下或翻折时关闭相关输入，恢复输入前进行短暂防抖。只恢复本应用关闭的端点，并在设备保护存储中记录控制归属；未知状态释放本应用的控制。
+背吸立即停用匹配的 Xiaomi 键盘及触控板，保存并允许硬键盘下显示软键盘，清除两端角度。解除背吸后仍保持禁用，直至收到本轮新鲜的键盘 `0x64` 重力报告与平板加速度数据，且夹角在 `[45°,185°)` 才恢复自有端点和原始软键盘偏好。没有定时扫描或切换防抖。熄屏、断开、背吸或认证失效时注销加速度监听；稳定角度只在内存中处理。
 
 连接状态通过缓存节点只读获取，输入启停通过系统 InputManager 管理。原厂 `keyboardnanoapp` HAL、`MiDevAuthService` 和认证守护服务保留独立的 SELinux 域及必要的 Binder、TEE 权限。应用权限及安装分区见 [设备应用布局](PRODUCT_APPS.md)。
 

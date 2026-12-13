@@ -21,7 +21,7 @@ final class KeyboardHal {
         "328ea9e1f8f306f790e9001518d3695f80a00922bb946958ecd9c78a3c530da4",
         "ec7fd79ed02dfa85bc499426adae3ebe23ef0524f3cd6957139324b83b18ca4c"
     };
-    interface Listener { void onReply(byte[] reply); void onTransportLost(); }
+    interface Listener { void onReply(byte[] reply, long received); void onTransportLost(); }
     private final Handler handler;
     private final Listener listener;
     private IHwBinder service;
@@ -82,14 +82,14 @@ final class KeyboardHal {
         } finally { data.releaseTemporaryStorage(); reply.release(); }
     }
 
-    private void receive(byte[] buffer, long epoch) {
+    private void receive(byte[] buffer, long epoch, long received) {
         synchronized (this) { if (epoch != generation || service == null) return; }
         int pos = 0;
         while (pos + 2 <= buffer.length) {
             int length = buffer[pos + 1] & 0xff;
             if (buffer[pos] != (byte) 0xaa || length == 0 || pos + 2 + length > buffer.length) return;
             byte[] reply = Arrays.copyOfRange(buffer, pos + 2, pos + 2 + length);
-            if (KeyboardProtocol.validReply(reply)) listener.onReply(reply);
+            if (KeyboardProtocol.validReply(reply)) listener.onReply(reply, received);
             pos += length + 2;
         }
     }
@@ -111,7 +111,8 @@ final class KeyboardHal {
                     if (input.size() > 4096) return;
                     byte[] bytes = new byte[input.size()];
                     for (int i = 0; i < bytes.length; ++i) bytes[i] = input.get(i);
-                    handler.post(() -> receive(bytes, epoch));
+                    long received = android.os.SystemClock.elapsedRealtimeNanos();
+                    handler.post(() -> receive(bytes, epoch, received));
                 } else {
                     final int error = data.readInt32();
                     handler.post(() -> Log.w("ShengKeyboard", "Keyboard HAL error=" + error));
