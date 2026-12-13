@@ -1,0 +1,4 @@
+{
+  global: _ZN*4aidl6vendor5oplus*;
+  local: *;
+};

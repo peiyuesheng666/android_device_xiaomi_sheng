@@ -1,0 +1,6 @@
+id=sheng_coloros_lhdc
+name=Sheng ColorOS LHDC V5
+version=20261213
+versionCode=20261213
+author=sheng
+description=Translate ColorOS Bluetooth LHDC V5 configuration for the sheng QTI audio HAL.
