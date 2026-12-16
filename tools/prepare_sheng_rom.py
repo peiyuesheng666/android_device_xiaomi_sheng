@@ -41,17 +41,17 @@ def main():
         raise SystemExit('Existing kernel dependency path points elsewhere: '+str(dep_link))
     for n in ('kernel/xiaomi/sheng-build/sources/k618/ws/common/Makefile','vendor/xiaomi/sheng/sheng-vendor.mk'):
         if not (rom/n).is_file(): raise SystemExit('Missing cloned source or LFS payload: '+n)
-    series=json.loads((package/'patches/series.json').read_text())
+    series=json.loads((package/'tools/patches/series.json').read_text())
     pending=[]
     for item in series:
-        repo=rom/item['project']; patch=package/'patches'/item['patch']
+        repo=rom/item['project']; patch=package/'tools/patches'/item['patch']
         if all(matches_prepared_file(repo, f) for f in item['files']):
             print('Already applied:',item['patch']); continue
         previous = item.get('upgrade_from')
         if previous and all((repo/f['path']).is_file() and
                 sha(repo/f['path']) == previous['hashes'].get(f['path'], f['after_sha256'])
                 for f in item['files']):
-            patch = package / 'patches' / previous['patch']
+            patch = package / 'tools/patches' / previous['patch']
         elif not all((repo/f['path']).is_file() and sha(repo/f['path'])==f['before_sha256'] for f in item['files']):
             raise SystemExit('Source differs from patch baseline: '+item['project']+
                 '; use the matching manifest or rebase this patch explicitly')

@@ -47,8 +47,8 @@ def property_delta():
     old_vendor = (ASSEMBLY / 'vendor-original.prop').read_bytes()
     old_ext = (ASSEMBLY / 'system_ext-original.prop').read_bytes()
     assert old_vendor.count(AUTO) == 1 and AUTO.split(b'=')[0] not in old_ext
-    assert AUTO not in (DEVICE / 'properties/vendor.prop').read_bytes()
-    assert (DEVICE / 'properties/system_ext.prop').read_bytes().count(AUTO) == 1
+    assert AUTO not in (DEVICE / 'configs/properties/vendor.prop').read_bytes()
+    assert (DEVICE / 'configs/properties/system_ext.prop').read_bytes().count(AUTO) == 1
     return {'vendor': old_vendor.replace(AUTO, b''), 'system_ext': old_ext + b'\n' + AUTO}
 
 

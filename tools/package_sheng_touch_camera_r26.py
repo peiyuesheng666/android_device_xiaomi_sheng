@@ -45,7 +45,7 @@ def prop_bytes(workspace):
     assert sha(original) == PROP_OLD_SHA
     data = original.read_bytes()
     assert data.count(b'ro.hardware.camera=xiaomi\n') == 1
-    assert b'ro.hardware.camera=sheng\n' in (DEVICE / 'properties/vendor.prop').read_bytes()
+    assert b'ro.hardware.camera=sheng\n' in (DEVICE / 'configs/properties/vendor.prop').read_bytes()
     return data.replace(b'ro.hardware.camera=xiaomi\n', b'ro.hardware.camera=sheng\n')
 
 

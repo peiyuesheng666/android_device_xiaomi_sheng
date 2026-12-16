@@ -32,12 +32,15 @@ def main():
     parser.add_argument('--platform-out',type=Path,required=True)
     parser.add_argument('--previous-apk',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--module', choices=('pen', 'keyboard'), default='pen')
+    parser.add_argument('--module', choices=('pen', 'keyboard', 'stylus'), default='pen')
     args=parser.parse_args()
     rom=args.rom.resolve(strict=True); platform=args.platform_out.resolve(strict=True)
     source=rom/('device/xiaomi/sheng/interfaces/input/'+args.module)
-    app='ShengPenSettings' if args.module=='pen' else 'ShengKeyboardPresence'
-    min_sdk='1' if args.module=='pen' else '37'
+    app,min_sdk,entry_class,check={
+        'pen': ('ShengPenSettings','1','pen.AccessorySettingsActivity','KeyboardPageView.java'),
+        'keyboard': ('ShengKeyboardPresence','37','keyboard.PresenceApplication','KeyboardAutomaticBacklight.java'),
+        'stylus': ('ShengStylus','35','stylus.ShengStylusApplication','PenGattSession.java'),
+    }[args.module]
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
     # Headers are exactly those declared by the normal current Soong javac
     # edge, from the existing populated platform build (not an edited jar).
@@ -50,8 +53,18 @@ def main():
     signer=rom/'prebuilts/sdk/tools/linux/lib/apksigner.jar'
     r8=rom/'prebuilts/r8/r8.jar'
     tools=[sdk,*headers,jdk/'bin/java',jdk/'bin/javac',host/'bin/aapt2',host/'bin/zipalign',signer,r8]
+    extra=[]
+    if args.module=='stylus':
+        aidl='vendor.lineage.sheng.stylus-V1-java'
+        extra=[platform/'soong/.intermediates/device/xiaomi/sheng/interfaces/input/stylus'/aidl/
+               'android_common/javac'/(aidl+'.jar')]
+        tools.extend(extra)
     inputs={str(p):sha(p) for p in tools}
-    sources={str(p.relative_to(source)):sha(p) for p in sorted(source.rglob('*')) if p.is_file()}
+    def source_hashes():
+        roots=[source]+([source.parent/'pen/common'] if args.module=='stylus' else [])
+        return {str(p.relative_to(source.parent)):sha(p) for root in roots
+                for p in sorted(root.rglob('*')) if p.is_file()}
+    sources=source_hashes()
     previous_sha=sha(args.previous_apk)
     env=dict(os.environ,LANG='C.UTF-8',LC_ALL='C.UTF-8',JAVA_HOME=str(jdk))
     commands=[]
@@ -62,19 +75,24 @@ def main():
         (out/'commands.json').write_text(json.dumps(commands,indent=2))
         p.check_returncode();return (p.stdout+p.stderr).decode(errors='replace')
     for name in ('generated','classes','dex'):(out/name).mkdir()
-    run([host/'bin/aapt2','compile','--dir',source/'res','-o',out/'resources.zip'],'aapt-compile')
+    resources=[]
+    if (source/'res').is_dir():
+        run([host/'bin/aapt2','compile','--dir',source/'res','-o',out/'resources.zip'],'aapt-compile')
+        resources.append(out/'resources.zip')
     run([host/'bin/aapt2','link','-I',sdk,'--manifest',source/'AndroidManifest.xml',
          '--min-sdk-version',min_sdk,'--target-sdk-version','37','--java',out/'generated',
-         '-o',out/'resources.apk',out/'resources.zip'],'aapt-link')
+         '-o',out/'resources.apk',*resources],'aapt-link')
     java_sources=sorted((source/'src').rglob('*.java'))+sorted((source/'common').rglob('*.java'))+sorted((out/'generated').rglob('*.java'))
-    assert any(p.name==('KeyboardPageView.java' if args.module=='pen' else 'KeyboardAutomaticBacklight.java') for p in java_sources)
+    if args.module=='stylus':
+        java_sources+=sorted((source/'app').rglob('*.java'))+sorted((source.parent/'pen/common').rglob('*.java'))
+    assert any(p.name==check for p in java_sources)
     run([jdk/'bin/javac','-source','8','-target','8','-encoding','UTF-8',
-         '-classpath',':'.join(map(str,[*headers,sdk])),'-d',out/'classes',*java_sources],'javac-all-owned-sources')
+         '-classpath',':'.join(map(str,[*headers,*extra,sdk])),'-d',out/'classes',*java_sources],'javac-all-owned-sources')
     jar=out/'classes.jar'
     with zipfile.ZipFile(jar,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted((out/'classes').rglob('*.class')):z.write(p,p.relative_to(out/'classes').as_posix())
     run([jdk/'bin/java','-cp',r8,'com.android.tools.r8.D8','--release','--min-api',min_sdk,
-         '--lib',sdk,'--output',out/'dex',jar],'d8')
+         '--lib',sdk,'--output',out/'dex',jar,*extra],'d8')
     unsigned=out/(app+'.unsigned.apk')
     with zipfile.ZipFile(out/'resources.apk') as res,zipfile.ZipFile(unsigned,'w',zipfile.ZIP_DEFLATED) as z:
         for entry in res.infolist():z.writestr(entry,res.read(entry))
@@ -96,13 +114,13 @@ def main():
     run([host/'bin/zipalign','-c','-P','16','4',apk],'verify-zipalign')
     manifest=run([host/'bin/aapt2','dump','xmltree',apk,'--file','AndroidManifest.xml'],'compiled-manifest')
     components=verify_apk_components(apk,manifest,(source/'AndroidManifest.xml').read_text())
-    assert ('org.lineageos.sheng.pen.AccessorySettingsActivity' if args.module=='pen' else 'org.lineageos.sheng.keyboard.PresenceApplication') in components['manifest_components']
+    assert ('org.lineageos.sheng.'+entry_class) in components['manifest_components']
     badging=run([host/'bin/aapt2','dump','badging',apk],'badging')
     root=ET.fromstring((source/'AndroidManifest.xml').read_text()); ns='{http://schemas.android.com/apk/res/android}'
     version=root.attrib[ns+'versionCode'];version_name=root.attrib[ns+'versionName']
     assert f"versionCode='{version}' versionName='{version_name}'" in badging
     assert not any(c.attrib.get(ns+'name')=='android.intent.category.LAUNCHER' for c in root.findall('./application/activity/intent-filter/category'))
-    assert sources=={str(p.relative_to(source)):sha(p) for p in sorted(source.rglob('*')) if p.is_file()}
+    assert sources==source_hashes()
     assert inputs=={str(p):sha(p) for p in tools} and sha(args.previous_apk)==previous_sha
     receipt=dict(passed=True,scope='complete owned app scoped javac/D8 build; not a normal Soong/product rebuild',
         apk=str(apk),apk_sha256=sha(apk),apk_bytes=apk.stat().st_size,version_code=int(version),version_name=version_name,

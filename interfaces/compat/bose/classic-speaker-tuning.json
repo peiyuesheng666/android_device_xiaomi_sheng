@@ -112,7 +112,7 @@
     "availability": "built-in speaker only",
     "archive": "bose-port-20261207-001639",
     "replay": "tests/verify_classic_port_trials.py",
-    "settings_source": "dolby/ShengDolby",
+    "settings_source": "interfaces/audio/ShengDolby",
     "settings_trial": "bose-port-20261207-001639: final APK 380572e8, media session 361, DAP 635, default/bass/clear voice; A2DP suspension and parameter restoration verified"
   }
 }

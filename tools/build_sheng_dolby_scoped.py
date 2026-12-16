@@ -34,7 +34,7 @@ def main():
     parser.add_argument('--out',type=Path,required=True)
     args=parser.parse_args()
     rom=args.rom.resolve(strict=True); platform=args.platform_out.resolve(strict=True)
-    source=rom/'device/xiaomi/sheng/dolby/ShengDolby'
+    source=rom/'device/xiaomi/sheng/interfaces/audio/ShengDolby'
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
     # Headers are exactly those declared by the normal current Soong javac
     # edge, from the existing populated platform build (not an edited jar).
@@ -65,13 +65,13 @@ def main():
          '-o',out/'resources.apk',out/'resources.zip'],'aapt-link')
     java_sources=sorted((source/'src').rglob('*.java'))+sorted((out/'generated').rglob('*.java'))
     assert any(p.name=='DolbyTileService.java' for p in java_sources)
-    run([jdk/'bin/javac','-source','8','-target','8','-encoding','UTF-8',
+    run([jdk/'bin/javac','-source','17','-target','17','-encoding','UTF-8',
          '-classpath',':'.join(map(str,[*headers,sdk])),'-d',out/'classes',*java_sources],'javac-all-owned-sources')
     jar=out/'classes.jar'
     with zipfile.ZipFile(jar,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted((out/'classes').rglob('*.class')):z.write(p,p.relative_to(out/'classes').as_posix())
     run([jdk/'bin/java','-cp',r8,'com.android.tools.r8.D8','--release','--min-api','1',
-         '--lib',sdk,'--output',out/'dex',jar],'d8')
+         '--lib',headers[0],'--lib',headers[1],'--lib',sdk,'--output',out/'dex',jar],'d8')
     unsigned=out/'ShengDolby.unsigned.apk'
     with zipfile.ZipFile(out/'resources.apk') as res,zipfile.ZipFile(unsigned,'w',zipfile.ZIP_DEFLATED) as z:
         for entry in res.infolist():z.writestr(entry,res.read(entry))

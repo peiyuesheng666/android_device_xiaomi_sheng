@@ -8,7 +8,7 @@ all other sensor types are preserved. Positive Kelvin samples are not clamped
 to the incorrect 131.6 maxRange. Host sanitizer coverage checks these cases;
 Android build and hardware acceptance are recorded separately when completed.
 
-`aidl/sensors` builds the device-owned sensor multihal. The 2026-11-22
+`interfaces/sensors` builds the device-owned sensor multihal. The 2026-11-22
 pass-through candidate has a reported fixed clockwise 90-degree rotation error
 after a clean PixelOS installation; the user reports stock firmware rotates
 correctly. On 2026-11-23, seven selected live persist orientation/calibration

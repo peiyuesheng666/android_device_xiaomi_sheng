@@ -15,7 +15,7 @@ def main():
     device = Path(__file__).resolve().parents[1]
     workspace = device.parents[2]
     mirror = Path('/root/sheng-lineage/lineage-24.0/device/xiaomi/sheng')
-    relative = 'dolby/ShengDolby'
+    relative = 'interfaces/audio/ShengDolby'
     names = ['AndroidManifest.xml',
              'src/org/lineageos/sheng/dolby/AtmosApplication.java',
              'src/org/lineageos/sheng/dolby/AtmosActivity.java',

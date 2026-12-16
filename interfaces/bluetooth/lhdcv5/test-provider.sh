@@ -3,7 +3,7 @@
 # Usage: test-provider.sh EXISTING_SHENG_OUT STOCK_CAPABILITY_PARCEL
 set -euo pipefail
 d=$(dirname "$(realpath "$0")")
-r=$(realpath "$d/../../../../..")
+r=$(realpath "$d/../../../../../..")
 o=$(realpath "${1:?sheng reference OUT_DIR missing}")
 parcel=$(realpath "${2:?captured OS3 capability parcel missing}")
 w=$(mktemp -d "${TMPDIR:-/tmp}/sheng-provider.XXXXXXXX")

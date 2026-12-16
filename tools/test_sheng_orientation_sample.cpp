@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-#include "../aidl/sensors/ShengOrientationSample.h"
+#include "../interfaces/sensors/ShengOrientationSample.h"
 #include <cassert>
 #include <limits>
 

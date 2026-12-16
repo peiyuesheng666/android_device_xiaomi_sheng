@@ -247,7 +247,7 @@ def main():
             'interfaces/compat/codec2/qti_profile.h',
             'interfaces/compat/codec2/README-qti.md',
             'tools/postprocess_vendor.py',
-            'properties/vendor.prop',
+            'configs/properties/vendor.prop',
             'overlay/FrameworkResOverlaySheng/res/values/platform-defaults.xml',
             'rootdir/etc/init.sm8550.rc',
             'sepolicy/vendor/genfs_contexts',

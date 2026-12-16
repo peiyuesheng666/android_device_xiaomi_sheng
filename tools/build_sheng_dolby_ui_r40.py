@@ -27,7 +27,7 @@ def main():
     audit=json.loads(args.preaudit.read_text())
     assert audit['known_public_sources_passed'] and not audit['all_project_nonclean_status']
     assert datetime.now(timezone.utc).timestamp()-datetime.fromisoformat(audit['date_utc']).timestamp()<7200
-    source=args.workspace/'device/xiaomi/sheng/dolby/ShengDolby'
+    source=args.workspace/'device/xiaomi/sheng/interfaces/audio/ShengDolby'
     args.work.mkdir(exist_ok=False)
     work,rom=args.work,args.rom
     host=rom/'out/host/linux-x86'; jdk=rom/'prebuilts/jdk/jdk21/linux-x86'
@@ -88,7 +88,7 @@ def main():
     scoped_output=output
     if args.normal_build_log:
         assert '#### build completed successfully' in args.normal_build_log.read_text()
-        target=rom/'device/xiaomi/sheng/dolby/ShengDolby'
+        target=rom/'device/xiaomi/sheng/interfaces/audio/ShengDolby'
         for path in source.rglob('*'):
             if path.is_file():assert sha(path)==sha(target/path.relative_to(source)),path
         output=old

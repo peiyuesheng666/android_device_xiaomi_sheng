@@ -28,7 +28,7 @@ trap record_result EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 export SHENG_SOURCE_WORKSPACE="$workspace"
-export SHENG_SOURCE_SCOPE='interfaces/compat/codec2 properties/vendor.prop rootdir/etc/init.sm8550.rc overlay/FrameworkResOverlaySheng sepolicy/vendor/genfs_contexts BoardConfig.mk device.mk'
+export SHENG_SOURCE_SCOPE='interfaces/compat/codec2 configs/properties/vendor.prop rootdir/etc/init.sm8550.rc overlay/FrameworkResOverlaySheng sepolicy/vendor/genfs_contexts BoardConfig.mk device.mk'
 export SHENG_BUILD_JOBS=${SHENG_BUILD_JOBS:-4} SHENG_STAGE_FACE_ENGINE=0
 # Keep the installed r53 property date, avoiding unrelated build.prop changes.
 export BUILD_DATETIME=${SHENG_BUILD_DATETIME:-1794387709}

@@ -84,7 +84,7 @@ public final class ProfileTest {
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(source)
             inputs.append(path)
-        inputs.append(device/'dolby/ShengDolby/src/org/lineageos/sheng/dolby/StockDms.java')
+        inputs.append(device/'interfaces/audio/ShengDolby/src/org/lineageos/sheng/dolby/StockDms.java')
         env = dict(os.environ, LANG='C.UTF-8', LC_ALL='C.UTF-8')
         subprocess.run(list(map(str, [java/'javac', '-encoding', 'UTF-8', '-d', work, *inputs])), env=env, check=True)
         subprocess.run([str(java/'java'), '-cp', str(work), 'org.lineageos.sheng.dolby.ProfileTest'], env=env, check=True)

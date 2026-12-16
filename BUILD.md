@@ -3,7 +3,7 @@
 ## 环境
 
 先拉齐 Android 17 ROM 源码及其 Qualcomm CAF / SELinux 公共依赖，使用 Linux 或 WSL
-原生文件系统。当前验收基线为 PixelOS seventeen；精确提交见 `patches/rom-manifest.xml`。
+原生文件系统。当前验收基线为 PixelOS seventeen；精确提交见 `tools/patches/rom-manifest.xml`。
 安装 ROM 所需主机依赖及 Python 3.11+、Git LFS、rsync、ccache、make、gcc、flex、bison、
 bc、cpio、kmod、jq、zstd、libssl-dev、libelf-dev、zlib1g-dev。
 
@@ -54,7 +54,7 @@ python3.11 device/xiaomi/sheng/tools/prepare_sheng_rom.py --rom "$PWD" --kernel-
 python3.11 device/xiaomi/sheng/tools/prepare_sheng_rom.py --rom "$PWD" --kernel-deps /path/to/kernel-deps
 ```
 
-脚本验证依赖、LFS 人脸输入和补丁基线，应用 `patches/` 下三组必要 ROM 补丁，
+脚本验证依赖、LFS 人脸输入和补丁基线，应用 `tools/patches/` 下三组必要 ROM 补丁，
 将本仓库 `prebuilts/` 的 DTB/DTBO 放到 `device/xiaomi/sheng-kernel`，建立内核入口
 `kernel/xiaomi/sheng -> sheng-build/sources/k618/ws/common`，并建立构建所需的
 `../diagnostics/kernel618-android-deps` 工具链链接。它不会刷机或修改 Git 历史。
@@ -92,4 +92,4 @@ USB、Magisk、KernelSU 保留此前已验收版本，不重复测试。
 保留原生 pstore，debug 保留启动 rawdump 日志；无自定义 pystore 节点或自动重启超时。
 DP 采用最高可用刷新率优先、同刷新率选最大分辨率的已验收策略；
 不宣称任意分辨率切换绿色画面的底层问题已根治。手写笔掌拒仍待优化。
-公共仓库版本见 patches/rom-manifest.xml；设备专属修复保留在设备树及内核树。
+公共仓库版本见 tools/patches/rom-manifest.xml；设备专属修复保留在设备树及内核树。

@@ -25,7 +25,7 @@ def main():
     product_out = args.out_dir or rom/'out'
     framework = product_out.resolve(strict=True)/'soong/.intermediates/frameworks/base/framework-minus-apex/android_common/combined/framework.jar'
     sources = [device/'tools/ShengDolbyProfileProbe.java',
-               device/'dolby/ShengDolby/src/org/lineageos/sheng/dolby/StockDms.java']
+               device/'interfaces/audio/ShengDolby/src/org/lineageos/sheng/dolby/StockDms.java']
     env = dict(os.environ, LANG='C.UTF-8', LC_ALL='C.UTF-8')
     subprocess.run(list(map(str, [java/'javac', '-source', '8', '-target', '8',
         '-encoding', 'UTF-8', '-cp', str(framework)+':'+str(sdk), '-d', classes, *sources])),

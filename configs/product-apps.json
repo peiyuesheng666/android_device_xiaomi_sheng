@@ -1,7 +1,8 @@
 {
   "partition": "product",
   "applications": [
-    {"module": "ShengDolby", "package": "org.lineageos.sheng.dolby", "path": "priv-app/ShengDolby/ShengDolby.apk", "blueprint": "dolby/ShengDolby/Android.bp"},
+    {"module": "ShengBatteryModes", "package": "org.lineageos.sheng.batterymodes", "path": "app/ShengBatteryModes/ShengBatteryModes.apk", "blueprint": "interfaces/thermal/Android.bp"},
+    {"module": "ShengDolby", "package": "org.lineageos.sheng.dolby", "path": "priv-app/ShengDolby/ShengDolby.apk", "blueprint": "interfaces/audio/ShengDolby/Android.bp"},
     {"module": "ShengDisplayDefaults", "package": "org.lineageos.sheng.displaydefaults", "path": "priv-app/ShengDisplayDefaults/ShengDisplayDefaults.apk", "blueprint": "interfaces/display/defaults/Android.bp"},
     {"module": "ShengFaceUnlock", "package": "org.lineageos.sheng.faceunlock", "path": "priv-app/ShengFaceUnlock/ShengFaceUnlock.apk", "blueprint": "interfaces/biometrics/systemface/Android.bp"},
     {"module": "ShengKeyboardPresence", "package": "org.lineageos.sheng.keyboard", "path": "priv-app/ShengKeyboardPresence/ShengKeyboardPresence.apk", "blueprint": "interfaces/input/keyboard/Android.bp"},
@@ -15,21 +16,20 @@
   ],
   "product_applications": {
     "custom_sheng": [
-      {"module": "Aperture", "package": "org.lineageos.aperture", "path": "app/Aperture/Aperture.apk"}
+      {"module": "ShengPixelAperture", "package": "org.lineageos.aperture", "path": "app/ShengPixelAperture/ShengPixelAperture.apk", "blueprint": "interfaces/input/aperture-pixel/Android.bp"}
     ],
     "lineage_sheng": [
       {"module": "Aperture", "package": "org.lineageos.aperture", "path": "app/Aperture/Aperture.apk"}
     ]
   },
   "uninstalled_applications": [
-    {"module": "ShengPixelAperture", "blueprint": "interfaces/input/aperture-pixel/Android.bp"},
     {"module": "ShengIndicatorSettings", "blueprint": "interfaces/lights/Android.bp"},
     {"module": "ShengFaceLab", "blueprint": "interfaces/biometrics/softwareface/Android.bp"},
     {"module": "ShengFaceUnlockLegacy", "blueprint": "interfaces/biometrics/systemface/Android.bp"},
     {"module": "ShengSogouIme", "package": "com.sohu.inputmethod.sogouoem", "blueprint": "interfaces/input/ime/Android.bp", "new_source": "interfaces/input/ime/proprietary/SogouIme.apk"}
   ],
   "companions": [
-    {"path": "etc/permissions/privapp-permissions-org.lineageos.sheng.dolby.xml", "module": "privapp-permissions-org.lineageos.sheng.dolby.xml", "blueprint": "dolby/ShengDolby/Android.bp"},
+    {"path": "etc/permissions/privapp-permissions-org.lineageos.sheng.dolby.xml", "module": "privapp-permissions-org.lineageos.sheng.dolby.xml", "blueprint": "interfaces/audio/ShengDolby/Android.bp"},
     {"path": "etc/permissions/privapp-permissions-org.lineageos.sheng.faceunlock.xml", "module": "privapp-permissions-org.lineageos.sheng.faceunlock.xml", "blueprint": "interfaces/biometrics/systemface/Android.bp"},
     {"path": "etc/permissions/privapp-permissions-sheng-location.xml", "module": "privapp-permissions-sheng-location", "blueprint": "interfaces/location/Android.bp"},
     {"path": "etc/permissions/privapp-permissions-com.xiaomi.sheng.touch.xml", "module": "privapp-permissions-com.xiaomi.sheng.touch.xml", "blueprint": "interfaces/input/touch/Android.bp"},

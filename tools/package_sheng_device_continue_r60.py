@@ -154,7 +154,7 @@ def main():
     required_sources = {
         'interfaces/compat/codec2/Android.bp',
         'interfaces/compat/codec2/qti_service.cpp',
-        'properties/vendor.prop',
+        'configs/properties/vendor.prop',
         'overlay/FrameworkResOverlaySheng/res/values/platform-defaults.xml',
         'rootdir/etc/init.sm8550.rc',
         'sepolicy/vendor/genfs_contexts',

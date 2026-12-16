@@ -10,7 +10,7 @@ import subprocess
 
 DEVICE = Path('device/xiaomi/sheng')
 # Documentation and local build caches are not Android build inputs.
-BUILD_DIRS = {'aidl', 'configs', 'dolby', 'interfaces', 'overlay', 'properties',
+BUILD_DIRS = {'configs', 'interfaces', 'overlay', 'prebuilts', 'recovery',
               'rootdir', 'sepolicy'}
 
 

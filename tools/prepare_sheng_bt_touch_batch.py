@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import shutil
 
-SCOPES = ['BoardConfig.mk', 'device.mk', 'configs/audio/sku_kalama', 'properties/vendor.prop',
+SCOPES = ['BoardConfig.mk', 'device.mk', 'configs/audio/sku_kalama', 'configs/properties/vendor.prop',
           'interfaces/display/defaults', 'overlay/FrameworkResOverlaySheng',
           'overlay/LineageResOverlaySheng', 'interfaces/input/touch',
           'sepolicy/vendor/genfs_contexts', 'sepolicy/vendor/file_contexts']

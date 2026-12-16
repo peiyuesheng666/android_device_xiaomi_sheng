@@ -41,6 +41,7 @@ TARGET_2ND_CPU_VARIANT := generic
 # The custom product installs the calibrated Harman files through device ETC modules.
 ifeq ($(TARGET_PRODUCT),custom_sheng)
 PRODUCT_COPY_FILES := $(filter-out \
+    %:$(TARGET_COPY_OUT_ODM)/firmware/n81a_nova_thp_config.ini \
     %:$(TARGET_COPY_OUT_ODM)/etc/acdbdata/Forte/Forte_acdb_cal.acdb \
     %:$(TARGET_COPY_OUT_ODM)/etc/audio/misound_res_headphone.bin \
     %:$(TARGET_COPY_OUT_ODM)/etc/audio/misound_res_spk.bin,$(PRODUCT_COPY_FILES))
@@ -266,11 +267,11 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/interfaces/input/stylus/sepolicy/ve
 # Graphics
 TARGET_USES_VULKAN := true
 
-TARGET_VENDOR_PROP := $(DEVICE_PATH)/properties/vendor.prop
-TARGET_ODM_PROP := $(DEVICE_PATH)/properties/odm.prop
-TARGET_SYSTEM_PROP := $(DEVICE_PATH)/properties/system.prop
-TARGET_PRODUCT_PROP := $(DEVICE_PATH)/properties/product.prop
-TARGET_SYSTEM_EXT_PROP := $(DEVICE_PATH)/properties/system_ext.prop
+TARGET_VENDOR_PROP := $(DEVICE_PATH)/configs/properties/vendor.prop
+TARGET_ODM_PROP := $(DEVICE_PATH)/configs/properties/odm.prop
+TARGET_SYSTEM_PROP := $(DEVICE_PATH)/configs/properties/system.prop
+TARGET_PRODUCT_PROP := $(DEVICE_PATH)/configs/properties/product.prop
+TARGET_SYSTEM_EXT_PROP := $(DEVICE_PATH)/configs/properties/system_ext.prop
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
 
 DEVICE_MANIFEST_FILE := \

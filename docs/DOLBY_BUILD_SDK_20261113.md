@@ -28,7 +28,7 @@ reports/device/20261113-dolby-sdk/reference-review.json 和 aapt-link-before.txt
 只同步这一份 Android.bp，保存原副本；独立模块使用正常
 build_hardware.sh ShengDolby，SHENG_STAGE_FACE_ENGINE=0、四个构建任务。
 现有 SSD swap 按构建工具启用，不新建 swap。构建前后校验 32 项
-dolby/ShengDolby 输入并拒绝额外文件，重新抓取并审计公共源码。
+interfaces/audio/ShengDolby 输入并拒绝额外文件，重新抓取并审计公共源码。
 
 ## 验证
 

@@ -11,8 +11,8 @@ import zipfile
 device = Path(__file__).resolve().parents[1]
 workspace = device.parents[2]
 rom = Path('/root/sheng-lineage/lineage-24.0')
-source = workspace / 'device/xiaomi/sheng/dolby/ShengDolby'
-target = rom / 'device/xiaomi/sheng/dolby/ShengDolby'
+source = workspace / 'device/xiaomi/sheng/interfaces/audio/ShengDolby'
+target = rom / 'device/xiaomi/sheng/interfaces/audio/ShengDolby'
 artifact = workspace / 'artifacts/audio-diagnostics-sheng'
 previous = rom / 'out/target/product/sheng/system_ext/priv-app/ShengDolby/ShengDolby.apk'
 rollback = artifact / 'ShengDolby-offload-r1.apk'

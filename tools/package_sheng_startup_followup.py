@@ -79,7 +79,7 @@ for relative, source in changes.items():
 for relative, source in (
     ('etc/init/init.sm8550.rc', device/'rootdir/etc/init.sm8550.rc'),
     ('etc/init/android.hardware.sensors-service.sheng-multihal.rc',
-     device/'aidl/sensors/android.hardware.sensors-service.sheng-multihal.rc'),
+     device/'interfaces/sensors/android.hardware.sensors-service.sheng-multihal.rc'),
 ):
     assert sha(changes[relative]) == sha(source), relative
 rc_files = list((vendor/'etc/init').rglob('*.rc'))

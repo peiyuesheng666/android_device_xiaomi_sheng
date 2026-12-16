@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='sheng-front-cct-') as directory:
     source, binary = Path(directory) / 'cct.cpp', Path(directory) / 'cct'
     source.write_text(fixture)
     subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
-                    '-fsanitize=address,undefined', '-I', str(root / 'aidl/sensors'),
+                    '-fsanitize=address,undefined', '-I', str(root / 'interfaces/sensors'),
                     str(source), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
 print('Front-CCT validity, identity and metadata isolation passed under ASan/UBSan')

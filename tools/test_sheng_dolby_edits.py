@@ -180,7 +180,7 @@ def main():
     for name in ['AtmosApplication.java', 'StockDms.java', 'ParameterEdits.java']:
         path = source_dir/name
         if args.against_head and name == 'AtmosApplication.java':
-            relative = 'device/xiaomi/sheng/dolby/ShengDolby/src/org/lineageos/sheng/dolby/'+name
+            relative = 'device/xiaomi/sheng/interfaces/audio/ShengDolby/src/org/lineageos/sheng/dolby/'+name
             path = args.work/'original'/name
             path.parent.mkdir()
             path.write_bytes(subprocess.check_output(['git','-C',str(device),'show','HEAD:'+relative]))

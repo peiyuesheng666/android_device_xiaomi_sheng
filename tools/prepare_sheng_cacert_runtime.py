@@ -110,7 +110,7 @@ def main():
     (work / 'blueprint-parse.log').write_text(parsed.stdout + parsed.stderr)
     parsed.check_returncode()
     removed = json.loads((source / 'configs/vendor-property-cleanup.json').read_text())
-    source_properties = (source / 'properties/vendor.prop').read_text()
+    source_properties = (source / 'configs/properties/vendor.prop').read_text()
     baseline_properties = vendor_tree / 'build.prop'
     lines = baseline_properties.read_text().splitlines(keepends=True)
     for key, value in removed.items():
@@ -140,7 +140,7 @@ def main():
                                         baseline_sha256=sha(baseline_properties)),
                    source_sha256={name: sha(source / name) for name in (
                        'configs/cacert-runtime.json', 'proprietary-files.txt',
-                       'configs/vendor-property-cleanup.json', 'properties/vendor.prop',
+                       'configs/vendor-property-cleanup.json', 'configs/properties/vendor.prop',
                        'tools/postprocess_vendor.py', 'tools/prepare_sheng_cacert_runtime.py')},
                    generated_sha256={str(bp): sha(bp), str(mk): sha(mk)})
     (work / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')

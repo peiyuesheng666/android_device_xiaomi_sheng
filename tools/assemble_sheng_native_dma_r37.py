@@ -29,7 +29,7 @@ def main():
     assert probe['native_secure_heap_probe_passed'] is True
     assert probe['camera_opened'] is False and probe['protected_pixels_mapped'] is False
     assert probe['native_secure_allocations'] == 2
-    source = DEVICE / 'properties/vendor.prop'
+    source = DEVICE / 'configs/properties/vendor.prop'
     assert source.read_bytes().count(PROP) == 1
     target = PRODUCT / 'vendor/build.prop'
     assert target.is_file() and not target.is_symlink() and sha(target) == BASELINE
@@ -60,7 +60,7 @@ def main():
         property_delta={'added': {'vendor.gralloc.use_dma_buf_heaps': 'true'}, 'removed': [], 'changed': []},
         reviewed_sha256={'vendor': {'build.prop': sha(target)}},
         source_sha256={p: sha(DEVICE / p) for p in (
-            'properties/vendor.prop', 'tools/assemble_sheng_native_dma_r37.py')},
+            'configs/properties/vendor.prop', 'tools/assemble_sheng_native_dma_r37.py')},
         native_probe_review_sha256=sha(args.probe_review), prebuild_public_audit_sha256=sha(args.audit),
         public_repositories_fresh_audited=25, all_project_status_checked=audit['project_count'],
         property_validation_source_sha256=sha(script), postbuild_public_audit_passed=False,

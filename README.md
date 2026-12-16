@@ -33,4 +33,17 @@
 当前内核为 ACK 6.18.39-Android 17，源码项目放在 `kernel/xiaomi/sheng-build`；
 `kernel/xiaomi/sheng` 链接到该项目的 `sources/k618/ws/common`。
 
-完整构建步骤见交付包根目录的 `BUILD.md`
+| 目录 | 用途 |
+| --- | --- |
+| `configs` | 板级配置、分区属性（`properties`）和应用清单 |
+| `interfaces` | 设备服务、HAL 和应用；传感器在 `sensors`，LHDC 在 `bluetooth`，音效应用在 `audio/ShengDolby` |
+| `overlay` | Android 资源覆盖 |
+| `prebuilts` | 设备专用预编译输入 |
+| `recovery` | 恢复模式资源 |
+| `rootdir` | init、挂载表与恢复脚本 |
+| `sepolicy` | SELinux 策略 |
+| `tools` | 构建、校验、测试脚本和 `patches` 补丁集 |
+| `diagnostics` | 专项诊断及启动链源码检查 |
+| `docs` | 功能说明、基线与历史报告 |
+
+完整构建步骤见 [BUILD.md](BUILD.md)。

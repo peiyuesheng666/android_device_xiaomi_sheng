@@ -32,7 +32,7 @@ def main():
     audit, mirror = json.loads(args.audit.read_text()), json.loads(args.mirror.read_text())
     assert audit['known_public_sources_passed'] and not audit['all_project_nonclean_status']
     assert datetime.now(timezone.utc).timestamp() - datetime.fromisoformat(audit['date_utc']).timestamp() < 7200
-    assert mirror['passed'] and 'properties/vendor.prop' in mirror['scopes']
+    assert mirror['passed'] and 'configs/properties/vendor.prop' in mirror['scopes']
     def check_sources():
         for name, entry in mirror['inputs'].items():
             assert entry['kind'] == 'file'

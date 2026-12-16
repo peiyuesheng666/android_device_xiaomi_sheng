@@ -39,7 +39,7 @@ PixelOS 的 `tools/build_hardware.sh` 在扫描源码前执行这两个准备步
 
 当前预装的平板 Pixel Launcher 内嵌另一版框架的私有资源编号，其桌面能力判断中的
 `0x011101f3` 在本版框架指向 `config_hideNavBarForKeyboard`，导致桌面切换控制器未创建，
-快速切换桌面任务会抛出 `recentsController is null`。设备的 `properties/system.prop`
+快速切换桌面任务会抛出 `recentsController is null`。设备的 `configs/properties/system.prop`
 默认设置 `persist.wm.debug.desktop_mode_enforce_device_restrictions=false`，让启动器使用
 已有的能力检查覆盖入口。该属性需要重启桌面进程才能生效；不更改导航栏资源、启动器
 APK 或桌面数据。内屏是否使用窗口仍由 `sheng_desktop_enabled` 控制。更换预装启动器

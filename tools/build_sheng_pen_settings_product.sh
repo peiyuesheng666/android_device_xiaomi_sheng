@@ -107,7 +107,7 @@ if [[ ${SHENG_INCLUDE_MEDIA_SENSORS:-0} == 1 ]]; then
                  --path interfaces/compat/codec2/qti_payload.cpp
                  --path interfaces/compat/codec2/qti_load_groups.h
                  --path interfaces/compat/codec2/qti_profile.h
-                 --path properties/vendor.prop
+                 --path configs/properties/vendor.prop
                  --path overlay/FrameworkResOverlaySheng/res/values/platform-defaults.xml
                  --path rootdir/etc/init.sm8550.rc
                  --path sepolicy/vendor/genfs_contexts)

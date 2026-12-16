@@ -157,7 +157,7 @@ function Assert-R60Manifest([object]$review, [object]$previous, [object]$recover
         'obj/PACKAGING/odm_intermediates/odm_image_info.txt') 'frozen EROFS packaging inputs'
     foreach ($property in $review.packaging_inputs_sha256.PSObject.Properties) { Assert-Hash $property.Value $property.Name }
     $requiredSources = @('BoardConfig.mk','device.mk','interfaces/compat/codec2/Android.bp',
-        'interfaces/compat/codec2/qti_service.cpp','properties/vendor.prop','rootdir/etc/init.sm8550.rc',
+        'interfaces/compat/codec2/qti_service.cpp','configs/properties/vendor.prop','rootdir/etc/init.sm8550.rc',
         'overlay/FrameworkResOverlaySheng/res/values/config.xml',
         'overlay/FrameworkResOverlaySheng/res/values/platform-defaults.xml','sepolicy/vendor/genfs_contexts')
     foreach ($relative in $requiredSources) {

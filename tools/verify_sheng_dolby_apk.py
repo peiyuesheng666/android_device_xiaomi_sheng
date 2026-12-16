@@ -37,7 +37,7 @@ def main():
     age = datetime.now(timezone.utc).timestamp() - datetime.fromisoformat(audit['date_utc']).timestamp()
     assert 0 <= age < 7200
     mirror = json.loads(args.mirror.read_text())
-    assert mirror['passed'] and mirror['scopes'] == ['dolby/ShengDolby']
+    assert mirror['passed'] and mirror['scopes'] == ['interfaces/audio/ShengDolby']
     assert not mirror['unexpected_mirror_inputs']
     for name, entry in mirror['inputs'].items():
         assert entry['kind'] == 'file'
@@ -64,7 +64,7 @@ def main():
     badging = run([host / 'aapt2', 'dump', 'badging', apk], 'badging.txt')
     assert re.search(r"^(?:minSdkVersion|sdkVersion):'1'$", badging, re.MULTILINE)
     assert re.search(r"^targetSdkVersion:'37'$", badging, re.MULTILINE)
-    source_manifest = (rom / 'device/xiaomi/sheng/dolby/ShengDolby/AndroidManifest.xml').read_text()
+    source_manifest = (rom / 'device/xiaomi/sheng/interfaces/audio/ShengDolby/AndroidManifest.xml').read_text()
     source_root = ET.fromstring(source_manifest)
     android_ns = '{http://schemas.android.com/apk/res/android}'
     version_code = source_root.attrib[android_ns + 'versionCode']
@@ -110,7 +110,7 @@ def main():
                                  if name not in archive.namelist() or name not in previous.namelist()
                                  or archive.read(name) != previous.read(name))
     # Ninja targets remain relative to the ROM root even when its graph path is absolute.
-    target = 'out/soong/.intermediates/device/xiaomi/sheng/dolby/ShengDolby/ShengDolby/android_common/ShengDolby.apk'
+    target = 'out/soong/.intermediates/device/xiaomi/sheng/interfaces/audio/ShengDolby/ShengDolby/android_common/ShengDolby.apk'
     result = subprocess.run([str(rom / 'prebuilts/build-tools/linux-x86/bin/ninja'), '-f',
                              'out/combined-lineage_sheng.ninja', '-t', 'commands', target],
                             cwd=rom, capture_output=True, text=True, check=True)

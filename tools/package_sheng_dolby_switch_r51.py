@@ -24,7 +24,7 @@ def main():
     audit, mirror = [json.loads(p.read_text()) for p in [args.audit, args.mirror]]
     assert audit['known_public_sources_passed'] and not audit['all_project_nonclean_status']
     assert datetime.now(timezone.utc).timestamp()-datetime.fromisoformat(audit['date_utc']).timestamp()<7200
-    assert mirror['passed'] and mirror['scopes']==['dolby/ShengDolby']
+    assert mirror['passed'] and mirror['scopes']==['interfaces/audio/ShengDolby']
     def sources():
         for name, entry in mirror['inputs'].items():
             assert entry['kind']=='file' and sha(workspace/name)==sha(ROM/name)==entry['sha256'],name

@@ -59,7 +59,7 @@ def audit(device):
             input_paths.add(row['copy_file_source'])
             wanted = '$(LOCAL_PATH)/'+row['copy_file_source']+':$(TARGET_COPY_OUT_PRODUCT)/'+row['path']
             assert wanted in (device/'device.mk').read_text()
-    for directory in ('interfaces', 'dolby'):
+    for directory in ('interfaces',):
         for path in (device/directory).rglob('Android.bp'):
             if 'cache' in path.relative_to(device).parts: continue
             for name, (kind, body) in modules(path.read_text()):
