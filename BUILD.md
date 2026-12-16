@@ -15,9 +15,11 @@ bc、cpio、kmod、jq、zstd、libssl-dev、libelf-dev、zlib1g-dev。
 git lfs install
 git clone -b seventeen https://github.com/peiyuesheng666/android_device_xiaomi_sheng.git device/xiaomi/sheng
 git clone -b seventeen https://github.com/peiyuesheng666/android_vendor_xiaomi_sheng.git vendor/xiaomi/sheng
-git clone -b main https://github.com/peiyuesheng666/android_kernel_xiaomi_sheng_618.git kernel/xiaomi/sheng-build
+git clone -b 6.18 https://github.com/peiyuesheng666/android_kernel_xiaomi_sheng.git kernel/xiaomi/sheng-build
 git -C device/xiaomi/sheng lfs pull
 git -C vendor/xiaomi/sheng lfs pull
+git -C kernel/xiaomi/sheng-build lfs pull
+git -C device/xiaomi/sheng submodule update --init interfaces/compat/viper/driver
 ```
 
 `hardware/xiaomi` 是公共依赖，未随设备仓库重复携带。若 ROM 尚未同步它：
