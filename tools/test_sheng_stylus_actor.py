@@ -21,7 +21,7 @@ args = parser.parse_args()
 
 SOURCE = Path(__file__).resolve().parents[1]/'interfaces/input/stylus'
 ROM = Path(os.environ.get('SHENG_ROM_ROOT', '/root/sheng-lineage/lineage-24.0'))
-ROOT = SOURCE.parents[5]/'reports/device/20261114-stylus-service'
+ROOT = Path(os.environ.get('OUT_DIR', SOURCE.parents[5]/'reports/device/20261114-stylus-service'))
 ROOT.mkdir(parents=True, exist_ok=True)
 WORK = Path(tempfile.mkdtemp(prefix='actor-test-', dir=ROOT))
 os.environ.update(LANG='C.UTF-8', LC_ALL='C.UTF-8')
@@ -41,6 +41,7 @@ public class Handler {
  private static class Task { Runnable run; long at, order; Task(Runnable r,long t,long o){run=r;at=t;order=o;} }
  private final List<Task> tasks=new ArrayList<>(); private long order;
  public void post(Runnable r){postDelayed(r,0);}
+ public void postAtTime(Runnable r,long at){postDelayed(r,at-SystemClock.now);}
  public void postDelayed(Runnable r,long ms){tasks.add(new Task(r,SystemClock.now+ms,order++));}
  public void removeCallbacks(Runnable r){tasks.removeIf(t->t.run==r);}
  public void advance(long ms){long target=SystemClock.now+ms; int budget=10000;
@@ -73,7 +74,7 @@ public class Intent {public static final String ACTION_SCREEN_ON="on",ACTION_SCR
 'android/os/UEventObserver.java': 'package android.os;public abstract class UEventObserver{public static class UEvent{}public abstract void onUEvent(UEvent event);public void startObserving(String match){}}',
 'android/os/UserHandle.java': 'package android.os;public class UserHandle{public static final UserHandle CURRENT=new UserHandle();}',
 'android/app/ActivityManager.java': 'package android.app;public class ActivityManager{public static int getCurrentUser(){return 0;}}',
-'android/Manifest.java': 'package android;public class Manifest{public static class permission{public static final String BLUETOOTH_PRIVILEGED="bluetooth";}}',
+'android/Manifest.java': 'package android;public class Manifest{public static class permission{public static final String BLUETOOTH_CONNECT="connect",BLUETOOTH_PRIVILEGED="bluetooth";}}',
 'android/os/HandlerThread.java': 'package android.os; public class HandlerThread {public HandlerThread(String name){}public void start(){}public Object getLooper(){return null;}}',
 'android/os/PowerManager.java': 'package android.os; public class PowerManager {public boolean isInteractive(){return true;}}',
 'android/os/ServiceManager.java': 'package android.os; public class ServiceManager {public static Object controller; public static Object getService(String name){return controller;}}',
@@ -86,6 +87,12 @@ public class Display { public static final int DEFAULT_DISPLAY=0, STATE_ON=2, ST
  public int state=STATE_ON; public float rate=144;
  public int getState(){return state;} public Mode getMode(){return new Mode(rate);}
  public static class Mode{float rate;Mode(float r){rate=r;}public float getRefreshRate(){return rate;}}
+}
+''',
+'android/hardware/input/InputManager.java': '''package android.hardware.input;
+public class InputManager {
+ public interface InputDeviceListener {void onInputDeviceAdded(int id);void onInputDeviceChanged(int id);void onInputDeviceRemoved(int id);}
+ public void registerInputDeviceListener(InputDeviceListener l, android.os.Handler h) {}
 }
 ''',
 'android/hardware/display/DisplayManager.java': '''package android.hardware.display;
@@ -255,7 +262,7 @@ public class PenActorTest {
   Native nativeControl=new Native();PenInputLease inputs=new PenInputLease();PenGattSession session;int finished,dock=1;
   Run(){SystemClock.now=0;DisplayRateLease.display=displays.display;}
   void start(){session=new PenGattSession(new Context(),h,pen,adapter,nativeControl,inputs,displays,()->finished++);session.observe(true,dock);session.start();}
-  void run(long duration){for(long t=0;t<duration;t+=100){session.observe(displays.display.state==Display.STATE_ON,dock);h.advance(100);}}
+  void run(long duration){session.observe(displays.display.state==Display.STATE_ON,dock);h.advance(duration);}
   long count(int opcode){return pen.gatt.commands.stream().filter(b->(b[0]&255)==opcode).count();}
   void off(){nativeControl.on=false;nativeControl.suspended=true;displays.display.state=Display.STATE_OFF;session.observe(false,dock);}
   void on(){nativeControl.on=true;displays.display.state=Display.STATE_ON;session.observe(true,dock);}
@@ -471,11 +478,14 @@ public class PenApplicationTest {
   DisplayManager displays=new DisplayManager();BluetoothAdapter adapter=new BluetoothAdapter();
   BluetoothDevice pen=new BluetoothDevice(actor);PenInputLease inputs=new PenInputLease();
   PenActorTest.Native nativeControl=new PenActorTest.Native();
+  List<BluetoothDevice> current=List.of();
+  // Replay a fresh hardware snapshot only when the production actor requests one.
+  Runnable snapshot=()->{try{app.reconcileConnection(current,true,1);}catch(Exception e){throw new AssertionError(e);}};
   Run()throws Exception{SystemClock.now=0;DisplayRateLease.display=displays.display;ServiceManager.controller=nativeControl;
-   for(Object[] entry:new Object[][]{{"actor",actor},{"bluetooth",adapter},{"displays",displays},{"inputs",inputs}}){
+   for(Object[] entry:new Object[][]{{"reconcileEvent",snapshot},{"actor",actor},{"bluetooth",adapter},{"displays",displays},{"inputs",inputs}}){
     Field field=ShengStylusApplication.class.getDeclaredField((String)entry[0]);field.setAccessible(true);field.set(app,entry[1]);}}
   void poll(List<BluetoothDevice> devices,long duration)throws Exception{
-   for(long elapsed=0;elapsed<duration;elapsed+=100){app.reconcileConnection(devices,true,1);actor.advance(100);}}
+   current=devices;snapshot.run();actor.advance(duration);}
   void connected(long duration)throws Exception{poll(List.of(pen),duration);}
   void disconnected()throws Exception{poll(List.of(),100);}
   void failGatt(){pen.gatt.callback.onConnectionStateChange(pen.gatt,133,0);actor.advance(0);}

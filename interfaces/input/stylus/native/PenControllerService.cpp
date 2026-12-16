@@ -10,7 +10,9 @@
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
 #include <chrono>
-#include <condition_variable>
+#include <cerrno>
+#include <sys/eventfd.h>
+#include <unistd.h>
 #include <csignal>
 #include <cstdlib>
 #include <mutex>
@@ -27,7 +29,13 @@ using ndk::SpAIBinder;
 class Service final : public BnPenController {
     struct DeathCookie { std::weak_ptr<Service> service; uint64_t generation; };
     std::mutex mutex_;
-    std::condition_variable changed_;
+    android::base::unique_fd wakeFd_{eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)};
+    void wake() {
+        // A saturated eventfd is already readable. Signals survive the unlock/poll race.
+        const uint64_t one = 1;
+        if (TEMP_FAILURE_RETRY(write(wakeFd_.get(), &one, sizeof(one))) < 0 && errno != EAGAIN)
+            PLOG(ERROR) << "Cannot wake stylus monitor";
+    }
     std::unique_ptr<PenHardware> hardware_ = makePosixPenHardware();
     PenController controller_{*hardware_};
     PenLeaseJournal journal_{"/dev/sheng-stylus"};
@@ -40,6 +48,7 @@ class Service final : public BnPenController {
     bool stopped_ = false;
     bool quiescing_ = false;
     std::chrono::steady_clock::time_point mouseReleaseAt_{};
+    std::chrono::steady_clock::time_point releaseAfterWake_{};
     std::thread worker_;
 
     static bool systemCaller() { return AIBinder_getCallingUid() == 1000; }
@@ -62,6 +71,7 @@ class Service final : public BnPenController {
         owner_ = SpAIBinder();
         cookie_ = nullptr;
         hid_.reset();
+        mouseReleaseAt_ = {};
         if (previous.get() && previousCookie) {
             AIBinder_unlinkToDeath(previous.get(), recipient_, previousCookie);
         }
@@ -75,24 +85,24 @@ class Service final : public BnPenController {
         self->clearOwner();
         const Result result = self->releaseOwned();
         LOG(INFO) << "Client died; owned release=" << static_cast<int>(result);
-        self->changed_.notify_all();
+        self->wake();
     }
     void monitor() {
         std::unique_lock<std::mutex> lock(mutex_);
-        auto retryAt = std::chrono::steady_clock::time_point{};
+        using Clock = std::chrono::steady_clock;
         android::base::unique_fd waitFd;
         uint64_t waitGeneration = 0;
         while (!stopped_) {
-            // Observe Off even with no pending packet so stable-On includes a
-            // full second after every actual wake, not merely after startup.
             const bool on = hardware_->stableOn();
             controller_.observePanel(on);
-            if (hid_ && (!on || std::chrono::steady_clock::now() >= mouseReleaseAt_))
+            if (hid_ && mouseReleaseAt_ != Clock::time_point{} && (!on || Clock::now() >= mouseReleaseAt_)) {
                 hid_->setMouseButton(false);
-            if (!owner_.get() && controller_.needsRelease() && on
-                    && std::chrono::steady_clock::now() >= retryAt) {
+                mouseReleaseAt_ = {};
+            }
+            if (Clock::now() >= releaseAfterWake_ || !controller_.needsRelease() || owner_.get())
+                releaseAfterWake_ = {};
+            if (!owner_.get() && controller_.needsRelease() && on) {
                 const Result result = releaseOwned();
-                retryAt = std::chrono::steady_clock::now() + std::chrono::seconds(1);
                 LOG(INFO) << "Deferred owned release=" << static_cast<int>(result);
             }
             if (owner_.get() && hid_) {
@@ -123,22 +133,37 @@ class Service final : public BnPenController {
                 waitFd.reset(hid_ ? hid_->duplicatePollFd() : -1);
                 waitGeneration = generation_;
             }
-            if (waitFd.ok()) {
-                pollfd ready{waitFd.get(), POLLIN, 0};
-                lock.unlock();
-                const int result = poll(&ready, 1, 20);
-                lock.lock();
-                // Fall back to timed reads for this generation on a poll error.
-                if (result < 0 || (ready.revents & (POLLERR | POLLHUP | POLLNVAL))) {
-                    waitFd.reset();
-                }
-            } else {
-                changed_.wait_for(lock, std::chrono::milliseconds(owner_.get() ? 20 : 200));
+            if (hid_ && !waitFd.ok()) {
+                PLOG(ERROR) << "Cannot watch verified pen HID";
+                clearOwner(); releaseOwned(); continue;
+            }
+            int timeout = -1;
+            auto deadline = hid_ ? mouseReleaseAt_ : releaseAfterWake_;
+            if (deadline != Clock::time_point{}) {
+                auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
+                timeout = remaining.count() > 0 ? static_cast<int>(remaining.count()) : 0;
+            }
+            pollfd ready[] = {{wakeFd_.get(), POLLIN, 0}, {waitFd.get(), POLLIN, 0}};
+            lock.unlock();
+            const int result = poll(ready, 2, timeout);
+            const int error = errno;
+            lock.lock();
+            if (result < 0) {
+                if (error == EINTR) continue;
+                LOG(FATAL) << "Stylus event wait failed: " << error;
+            }
+            if (ready[0].revents & POLLIN) {
+                uint64_t pending;
+                TEMP_FAILURE_RETRY(read(wakeFd_.get(), &pending, sizeof(pending)));
+            }
+            if (waitGeneration == generation_ && (ready[1].revents & (POLLERR | POLLHUP | POLLNVAL))) {
+                clearOwner(); releaseOwned();
             }
         }
     }
   public:
     Service() : recipient_(AIBinder_DeathRecipient_new(died)) {
+        CHECK(wakeFd_.ok());
         AIBinder_DeathRecipient_setOnUnlinked(recipient_, [](void* data) { delete static_cast<DeathCookie*>(data); });
         worker_ = std::thread([this] { monitor(); });
     }
@@ -148,7 +173,7 @@ class Service final : public BnPenController {
             stopped_ = true;
             clearOwner(); releaseOwned();
         }
-        changed_.notify_all();
+        wake();
         worker_.join();
         AIBinder_DeathRecipient_delete(recipient_);
     }
@@ -158,7 +183,7 @@ class Service final : public BnPenController {
         clearOwner();
         const Result result = releaseOwned();
         LOG(INFO) << "Service shutdown owned release=" << static_cast<int>(result);
-        changed_.notify_all();
+        wake();
     }
     bool shutdownClean() {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -173,6 +198,8 @@ class Service final : public BnPenController {
         if (quiescing_) {
             *result = static_cast<int32_t>(Result::Busy); return ScopedAStatus::ok();
         }
+        // A new acquire is also a release opportunity after a screen-off disconnect.
+        if (!owner_.get() && controller_.needsRelease()) releaseOwned();
         if (owner_.get() || controller_.needsRelease()) {
             *result = static_cast<int32_t>(Result::Busy); return ScopedAStatus::ok();
         }
@@ -201,19 +228,33 @@ class Service final : public BnPenController {
             hid_ = std::move(endpoint); forwarded_ = 0;
         }
         else { clearOwner(); if (!controller_.needsRelease()) journal_.finish(); }
-        changed_.notify_all();
+        wake();
         return ScopedAStatus::ok();
     }
     ScopedAStatus setMode(const SpAIBinder& owner, int32_t mode,
                          int32_t value, int32_t* result) override {
         if (!systemCaller()) return ScopedAStatus::fromExceptionCode(EX_SECURITY);
         std::lock_guard<std::mutex> lock(mutex_);
+        if (mode == 0x10001 && owner.get() && (value == 0 || value == 1)) {
+            // System display edge only. It cannot grant ownership, mark the panel
+            // ready or write a driver mode. The worker always reads actual DPMS.
+            releaseAfterWake_ = {};
+            if (value && !owner_.get() && controller_.needsRelease()) {
+                hardware_->stableOn();
+                releaseAfterWake_ = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+            }
+            wake();
+            *result = static_cast<int32_t>(Result::Applied);
+            return ScopedAStatus::ok();
+        }
         if (mode == 0x10000) {
             const bool allowed = matches(owner) && hid_ && !quiescing_ && (value == 0 || value == 1)
                     && (value == 0 || (controller_.ownsConnection() && !controller_.needsResume() && hardware_->stableOn()));
             const bool applied = allowed && hid_->setMouseButton(value == 1);
             if (applied && value == 1)
                 mouseReleaseAt_ = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+            if (applied && value == 0) mouseReleaseAt_ = {};
+            if (applied) wake();
             LOG(INFO) << "Native mouse primary pressed=" << value << " applied=" << applied;
             *result = static_cast<int32_t>(applied ? Result::Applied : Result::Error);
             return ScopedAStatus::ok();
@@ -227,7 +268,7 @@ class Service final : public BnPenController {
         if (!matches(owner)) { *result = static_cast<int32_t>(Result::Busy); return ScopedAStatus::ok(); }
         clearOwner();
         *result = static_cast<int32_t>(releaseOwned());
-        changed_.notify_all();
+        wake();
         return ScopedAStatus::ok();
     }
     ScopedAStatus getForwardedCount(const SpAIBinder& owner, int64_t* result) override {

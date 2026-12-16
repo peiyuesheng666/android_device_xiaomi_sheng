@@ -20,9 +20,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/xiaomi/sheng/configs/audio/dax-default.xml:$(TARGET_COPY_OUT_ODM)/etc/dolby/dax-default.xml
 
-# Use the tested Android touch configuration before inheriting the ODM default.
+# The stock THP opens a single path. Recovery keeps its original regular file.
+PRODUCT_PACKAGES += sheng_thp_active_config
 PRODUCT_COPY_FILES += \
-    device/xiaomi/sheng/configs/touch/n81a_nova_thp_config.ini:$(TARGET_COPY_OUT_ODM)/firmware/n81a_nova_thp_config.ini
+    device/xiaomi/sheng/configs/touch/n81a_nova_thp_config.ini:$(TARGET_COPY_OUT_ODM)/firmware/n81a_nova_thp_p81c.ini \
+    device/xiaomi/sheng/configs/touch/n81a_nova_thp_m80p.ini:$(TARGET_COPY_OUT_ODM)/firmware/n81a_nova_thp_m80p.ini
 
 $(call inherit-product, device/xiaomi/sheng/device.mk)
 

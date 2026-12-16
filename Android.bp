@@ -51,6 +51,13 @@ install_symlink {
     symlink_target: "/odm/lib64/camera/aon_front.pb",
 }
 
+install_symlink {
+    name: "sheng_thp_active_config",
+    device_specific: true,
+    installed_location: "firmware/n81a_nova_thp_config.ini",
+    symlink_target: "/dev/sheng-thp/active",
+}
+
 // Keep the accepted THP executable byte-identical and use the normal ELF installer.
 cc_prebuilt_binary {
     name: "sheng-touch-report",

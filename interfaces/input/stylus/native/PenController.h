@@ -22,6 +22,7 @@ class PenHardware {
     virtual ~PenHardware() = default;
     virtual bool stableOn() = 0;
     virtual int modelMask() = 0;
+    virtual Result prepareProfile(int type) = 0;
     virtual bool notifyType(int value) = 0;
     virtual bool setMode(int mode, int value) = 0;
     virtual bool pressure(const uint8_t* report, size_t length) = 0;

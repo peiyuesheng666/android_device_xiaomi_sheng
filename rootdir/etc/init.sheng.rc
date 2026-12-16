@@ -6,7 +6,15 @@ on property:sys.boot_completed=1
 on property:vendor.post_boot.parsed=1
     setprop vendor.powerhal.init 1
 
+on early-init
+    mkdir /dev/sheng-thp 0755 system system
+    symlink /odm/firmware/n81a_nova_thp_p81c.ini /dev/sheng-thp/active
+
+on property:vendor.sheng.thp.reload=1
+    restart vendor.sheng-touch-report
+
 service vendor.sheng-touch-report /vendor/bin/sheng-touch-report
+    onrestart setprop vendor.sheng.thp.reload 0
     class hal
     user system
     group system uhid input

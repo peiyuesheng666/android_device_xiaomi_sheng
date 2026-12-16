@@ -46,6 +46,10 @@ public final class PenSettingsActivity extends Activity {
     private volatile boolean pageStarted;
     private boolean verified;
     private volatile int chargeGeneration;
+    private static final Uri CHARGE_STATUS = Uri.parse("content://org.lineageos.sheng.stylus.charging/status");
+    private final android.database.ContentObserver chargeChanges = new android.database.ContentObserver(handler) {
+        @Override public void onChange(boolean self) { if (visible) requestCharge(); }
+    };
     private ChargeStatus chargeSnapshot = ChargeStatus.unknown();
     private int penLevel = -1;
     private int connectionSummary = R.string.unknown;
@@ -110,21 +114,25 @@ public final class PenSettingsActivity extends Activity {
     @Override public void onResume() {
         super.onResume();visible=true;initialChargeRead=true;
         requestRefresh();
-        final int current=++chargeGeneration;chargeWorker.post(() -> pollCharge(current));
+        getContentResolver().registerContentObserver(CHARGE_STATUS, false, chargeChanges);
+        requestCharge();
     }
-    private void pollCharge(int current) {
+    private void requestCharge() {
+        final int current=++chargeGeneration;
+        chargeWorker.post(() -> refreshCharge(current));
+    }
+    private void refreshCharge(int current) {
         if(!visible || current!=chargeGeneration)return;
         ChargeStatus value=readCharge();
         handler.post(() -> {
             if(!visible || current!=chargeGeneration)return;
             initialChargeRead=false;chargeSnapshot=value;page.setCharge(value);showConnectionSummary();showBattery();
         });
-        chargeWorker.postDelayed(() -> pollCharge(current),500);
     }
     private ChargeStatus readCharge() {
         // Renew after service restarts; onStart/onStop also cover visible split-screen pages.
         renewPageVisibility();
-        try(Cursor data=getContentResolver().query(Uri.parse("content://org.lineageos.sheng.stylus.charging/status"),
+        try(Cursor data=getContentResolver().query(CHARGE_STATUS,
                 null,null,null,null)) {
             if(data!=null && data.moveToFirst())return ChargeStatus.fromProvider(data.getString(0),data.getInt(1),data.getString(2));
         } catch(RuntimeException unavailable) { /* The service may still be starting. */ }
@@ -286,6 +294,7 @@ public final class PenSettingsActivity extends Activity {
         }
     };
     @Override public void onPause() {
+        getContentResolver().unregisterContentObserver(chargeChanges);
         ++chargeGeneration;chargeWorker.removeCallbacksAndMessages(null);
         visible=false;++generation;profilePending=false;closeQuery();
         if(observing){unregisterReceiver(changes);observing=false;}

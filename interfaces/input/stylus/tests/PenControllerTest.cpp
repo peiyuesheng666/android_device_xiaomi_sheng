@@ -28,6 +28,9 @@ class FakeHardware final : public PenHardware {
     int mask = 0;
     bool stuckMask = false;
     int maskAfterNotify = -1;
+    Result profile = Result::Applied;
+    std::vector<int> profiles;
+    Result prepareProfile(int type) override { profiles.push_back(type); return profile; }
     int modelMask() override { return mask; }
     bool stableOn() override { return on; }
     bool notifyType(int value) override {
@@ -350,6 +353,16 @@ void interruptedServerJournal() {
 }
 }  // namespace
 int main() {
+    FakeHardware hw;
+    PenController pen(hw);
+    hw.profile = Result::Deferred;
+    require(pen.acquire(3) == Result::Deferred && !pen.needsRelease() && hw.notifications.empty(),
+            "no commands during THP restart");
+    hw.profile = Result::Applied;
+    require(pen.acquire(3) == Result::Applied && pen.acquire(8) == Result::Busy,
+            "profile ready before acquire, no change during ownership");
+    require(pen.release() == Result::Applied && pen.acquire(8) == Result::Applied &&
+            hw.profiles == std::vector<int>({3,3,8}), "Pro selected only after release");
     deathWhileOff(); partialAcquisition(false); partialAcquisition(true);
     partialRelease(); pressureBoundaries(); wakeRequiresReady(); transientPanelPause();
     failedModeRequiresRelease(); interruptedServerJournal();

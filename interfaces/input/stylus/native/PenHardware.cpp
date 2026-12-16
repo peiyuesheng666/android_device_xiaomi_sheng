@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "PenController.h"
 #include <cerrno>
+#include <cstdio>
+#ifdef __ANDROID__
+#include <sys/system_properties.h>
+#endif
 #include <cstring>
 #include <fcntl.h>
 #include <sys/ioctl.h>
@@ -89,6 +93,40 @@ class PosixPenHardware final : public PenHardware {
             mask = mask * 10 + buf[i] - '0';
         }
         return mask;
+    }
+    Result prepareProfile(int type) override {
+#ifdef __ANDROID__
+        constexpr char active[] = "/dev/sheng-thp/active";
+        constexpr char next[] = "/dev/sheng-thp/next";
+        constexpr char reload[] = "vendor.sheng.thp.reload";
+        constexpr char pro[] = "/odm/firmware/n81a_nova_thp_p81c.ini";
+        constexpr char ordinary[] = "/odm/firmware/n81a_nova_thp_m80p.ini";
+        char pending[PROP_VALUE_MAX]{};
+        __system_property_get(reload, pending);
+        if (pending[0] == '1') return Result::Deferred;
+        char current[128]{};
+        const ssize_t len = readlink(active, current, sizeof(current) - 1);
+        if (len < 0 || (strcmp(current, pro) && strcmp(current, ordinary))) return Result::Error;
+        const char* target = type == 3 ? ordinary : pro;
+        if (!strcmp(current, target)) {
+            // onrestart acknowledges exit, not socket readiness. Reuse bounded acquire retries.
+            Fd probe(connectThp());
+            return probe.value < 0 ? Result::Deferred : Result::Applied;
+        }
+        const int mask = modelMask();
+        if (mask > 0 && mask != (1 << type)) return Result::Deferred;
+        if (unlink(next) && errno != ENOENT) return Result::Error;
+        if (symlink(target, next) || rename(next, active)) return Result::Error;
+        if (__system_property_set(reload, "1")) {
+            if (!symlink(current, next)) rename(next, active);
+            return Result::Error;
+        }
+        if (pressureFd_ >= 0) { close(pressureFd_); pressureFd_ = -1; }
+        return Result::Deferred;
+#else
+        (void)type;
+        return Result::Error;
+#endif
     }
     bool stableOn() override {
         if (!panelOn()) { observedOn_ = -1; return false; }

@@ -32,13 +32,6 @@ final class PenAppRouting {
     private final ContentObserver preferences;
     private final TaskStackListener tasks;
     private final Runnable timeout = () -> cancel();
-    private final Runnable fallback = new Runnable() {
-        @Override public void run() {
-            if (closed) return;
-            refresh();
-            main.postDelayed(this, 500);
-        }
-    };
     private volatile boolean blocked, closed;
     private boolean registeredTasks, registeredPreferences, pro, waitForRelease;
     private Target target;
@@ -78,7 +71,6 @@ final class PenAppRouting {
             registeredTasks = true;
         } catch (RemoteException | RuntimeException error) {
             Log.w(TAG, "App routing observer unavailable; using foreground checks", error);
-            main.post(fallback);
         }
         refresh();
     }
@@ -192,7 +184,6 @@ final class PenAppRouting {
 
     void close() {
         cancel(); closed = true; blocked = false; target = null;
-        main.removeCallbacks(fallback);
         if (registeredPreferences) context.getContentResolver().unregisterContentObserver(preferences);
         if (registeredTasks) try { ActivityTaskManager.getService().unregisterTaskStackListener(tasks); }
         catch (RemoteException | RuntimeException error) { Log.w(TAG, "App routing listener cleanup failed", error); }

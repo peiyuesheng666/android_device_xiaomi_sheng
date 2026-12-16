@@ -35,6 +35,9 @@ Result PenController::acquire(int type) {
     if (type != 3 && type != 8) return Result::Invalid;
     if (needsRelease()) return Result::Busy;
     if (!hardware_.stableOn()) return Result::Deferred;
+    // Reload only before ownership. No mode or pressure may reach the old THP.
+    const Result profile = hardware_.prepareProfile(type);
+    if (profile != Result::Applied) return profile;
     // THP must see the type before the original ioctl driver fallback.
     type_ = type;
     typeNotified_ = true;

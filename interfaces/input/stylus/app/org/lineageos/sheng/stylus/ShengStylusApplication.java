@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.display.DisplayManager;
+import android.hardware.input.InputManager;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PowerManager;
@@ -41,13 +43,23 @@ public final class ShengStylusApplication extends Application {
     private long retryAt;
     private String retryAddress;
     private boolean lastAwake;
+    private final Binder displayToken = new Binder();
+    private Boolean reportedAwake;
+    // Service-local hint, never a mode sent to the touch controller.
+    private static final int PANEL_EDGE = 0x10001;
     private PenChargingMonitor charging;
     private String dockPeer;
     private long dockPeerSince, pairingRetryAt;
     private int pairingAttempts;
     private Intent pendingDockPairing;
     private final Runnable reconcileEvent = this::reconcile;
-    private final Runnable tickTask = this::tick;
+    private final Runnable pairingDeadline = this::requestReconcile;
+    private final Runnable retryDeadline = this::requestReconcile;
+    private final InputManager.InputDeviceListener inputEvents = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { requestReconcile(); }
+        @Override public void onInputDeviceChanged(int id) { requestReconcile(); }
+        @Override public void onInputDeviceRemoved(int id) { requestReconcile(); }
+    };
     private final UEventObserver dockEvents = new UEventObserver() {
         @Override public void onUEvent(UEvent event) { requestReconcile(); }
     };
@@ -74,11 +86,10 @@ public final class ShengStylusApplication extends Application {
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                // Polling is authoritative. A spoofed/missed broadcast cannot
-                // choose a device or bypass identity, On settling, or retry caps.
+                // Never trust an event payload as proof of identity or attachment.
                 requestReconcile();
             }
-        }, filter, Context.RECEIVER_NOT_EXPORTED);
+        }, filter, android.Manifest.permission.BLUETOOTH_CONNECT, actor, Context.RECEIVER_EXPORTED);
         IntentFilter pairingFilter = new IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST);
         pairingFilter.setPriority(1000);
         registerReceiver(new BroadcastReceiver() {
@@ -94,8 +105,10 @@ public final class ShengStylusApplication extends Application {
         // Events only prompt a fresh authoritative read. Their payload cannot
         // set dock state, choose a Bluetooth peer or bypass the wake/rate gate.
         dockEvents.startObserving("POWER_SUPPLY_REVERSE_PEN_CHG_STATE=");
+        dockEvents.startObserving("POWER_SUPPLY_PEN_HALL");
         displays.registerDisplayListener(displayEvents, actor);
-        actor.post(tickTask);
+        getSystemService(InputManager.class).registerInputDeviceListener(inputEvents, actor);
+        requestReconcile();
         try { charging = new PenChargingMonitor(this); }
         catch (RuntimeException error) { Log.e(TAG, "Charging feedback startup failed", error); }
     }
@@ -116,9 +129,6 @@ public final class ShengStylusApplication extends Application {
             return a.equals("0") || b.equals("0") ? 0 : 1;
         } catch (Exception error) { return -1; }
     }
-    private void tick() {
-        reconcile();
-    }
     private void requestReconcile() {
         actor.removeCallbacks(reconcileEvent);
         actor.post(reconcileEvent);
@@ -128,6 +138,15 @@ public final class ShengStylusApplication extends Application {
             if (inputs == null) inputs = new PenInputLease(this);
             int currentDock = dock();
             boolean currentAwake = awake();
+            if (reportedAwake == null || reportedAwake != currentAwake) {
+                // Wake the native cleanup path even if the last pen disconnected in sleep.
+                try {
+                    IPenController service = IPenController.Stub.asInterface(ServiceManager
+                            .getService("vendor.lineage.sheng.stylus.IPenController/default"));
+                    if (service != null && service.setMode(displayToken, PANEL_EDGE, currentAwake ? 1 : 0)
+                            == IPenController.APPLIED) reportedAwake = currentAwake;
+                } catch (Exception error) { Log.w(TAG, "Panel edge unavailable", error); }
+            }
             if (pendingDockPairing != null) showDockPairingDialog(pendingDockPairing);
             List<BluetoothDevice> candidates = new ArrayList<>();
             if (bluetooth != null && bluetooth.isEnabled()) {
@@ -142,11 +161,6 @@ public final class ShengStylusApplication extends Application {
         } catch (Exception error) {
             Log.e(TAG, "Pen actor deferred", error);
             if (session != null) session.close("actor failure");
-        } finally {
-            actor.removeCallbacks(tickTask);
-            if (awake() || session != null) {
-                actor.postDelayed(tickTask, 500);
-            }
         }
     }
 
@@ -154,14 +168,18 @@ public final class ShengStylusApplication extends Application {
     private void reconcileDockPairing() {
         String peer = PenDockPeer.read();
         long now = SystemClock.elapsedRealtime();
+        actor.removeCallbacks(pairingDeadline);
         if (peer == null || !peer.equals(dockPeer)) {
             dockPeer = peer;
             dockPeerSince = now;
             pairingRetryAt = 0;
             pairingAttempts = 0;
+            if (peer != null) actor.postDelayed(pairingDeadline, 2000);
             return;
         }
-        if (now - dockPeerSince < 2000 || pairingAttempts >= 3 || now < pairingRetryAt) return;
+        if (pairingAttempts >= 3) return;
+        long remaining = Math.max(dockPeerSince + 2000, pairingRetryAt) - now;
+        if (remaining > 0) { actor.postDelayed(pairingDeadline, remaining); return; }
         StringBuilder address = new StringBuilder();
         for (int i = 0; i < peer.length(); i += 2) {
             if (i != 0) address.append(':');
@@ -171,6 +189,7 @@ public final class ShengStylusApplication extends Application {
         if (device.isConnected() || device.getBondState() == BluetoothDevice.BOND_BONDING) return;
         pairingAttempts++;
         pairingRetryAt = now + 30000;
+        if (pairingAttempts < 3) actor.postDelayed(pairingDeadline, 30000);
         if (device.getBondState() == BluetoothDevice.BOND_NONE) {
             Log.i(TAG, "Dock pairing attempt=" + pairingAttempts + " accepted="
                     + device.createBond(BluetoothDevice.TRANSPORT_LE));
@@ -242,9 +261,10 @@ public final class ShengStylusApplication extends Application {
         }
     }
 
-    /** Consume one authoritative poll on the actor, including observed disconnects. */
+    /** Consume one authoritative snapshot on the actor, including observed disconnects. */
     void reconcileConnection(List<BluetoothDevice> candidates, boolean currentAwake,
             int currentDock) throws Exception {
+        actor.removeCallbacks(retryDeadline);
         if (currentDock != lastDock || currentAwake != lastAwake) {
             Log.i(TAG, "Observed dock=" + currentDock + " awake=" + currentAwake
                     + " uptime=" + SystemClock.uptimeMillis());
@@ -252,7 +272,7 @@ public final class ShengStylusApplication extends Application {
             lastDock = currentDock; lastAwake = currentAwake;
         }
         // A new physical connection gets a fresh budget even for the same MAC.
-        // Only an authoritative poll can end the prior connection; repeated
+        // Only an authoritative snapshot can end the prior connection; repeated
         // broadcasts or GATT failures on a still-connected peer retain the cap.
         if (candidates.size() != 1) retryAddress = null;
         // Keep observing connection edges while old input restoration is pending,
@@ -270,15 +290,23 @@ public final class ShengStylusApplication extends Application {
         if (!device.getAddress().equals(retryAddress)) {
             retryAddress = device.getAddress(); failures = 0; retryAt = 0;
         }
-        if (failures >= 3 || SystemClock.uptimeMillis() < retryAt) return;
+        if (failures >= 3) return;
+        if (SystemClock.uptimeMillis() < retryAt) {
+            actor.postAtTime(retryDeadline, retryAt);
+            return;
+        }
         IPenController controller = IPenController.Stub.asInterface(ServiceManager
                 .getService("vendor.lineage.sheng.stylus.IPenController/default"));
-        if (controller == null) return;
+        if (controller == null) {
+            if (++failures < 3) actor.postDelayed(retryDeadline, 5000);
+            return;
+        }
         session = new PenGattSession(this, actor, device, bluetooth, controller, inputs,
                 displays, () -> {
                     session = null;
                     failures++;
                     retryAt = SystemClock.uptimeMillis() + Math.min(60000, 5000L << failures);
+                    requestReconcile();
                 });
         session.observe(currentAwake, currentDock);
         session.start();

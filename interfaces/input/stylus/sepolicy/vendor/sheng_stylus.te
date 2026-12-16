@@ -28,3 +28,13 @@ allow vendor_sheng_stylus vendor_sheng_stylus_runtime_file:file { create open re
 allow init vendor_sheng_stylus_runtime_file:dir { create setattr relabelto };
 r_dir_file(sheng_stylus_app, vendor_sysfs_battery_supply)
 allow sheng_stylus_app sysfs:dir search;
+
+# Only the verified pen controller may atomically replace the active link.
+type vendor_sheng_thp_profile, dev_type;
+allow vendor_sheng_stylus vendor_sheng_thp_profile:dir { search write add_name remove_name };
+allow vendor_sheng_stylus vendor_sheng_thp_profile:lnk_file { create read getattr rename unlink };
+allow vendor_sheng_touch_report vendor_sheng_thp_profile:dir search;
+allow vendor_sheng_touch_report vendor_sheng_thp_profile:lnk_file read;
+vendor_internal_prop(vendor_sheng_thp_reload_prop)
+set_prop(vendor_sheng_stylus, vendor_sheng_thp_reload_prop)
+set_prop(vendor_init, vendor_sheng_thp_reload_prop)

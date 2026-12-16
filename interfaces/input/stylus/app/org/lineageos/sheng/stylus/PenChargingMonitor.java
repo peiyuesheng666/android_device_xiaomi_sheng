@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.PixelFormat;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -32,6 +33,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.util.Objects;
 import org.lineageos.sheng.pen.charge.ChargeStatus;
+import org.lineageos.sheng.pen.charge.ChargeAcquisition;
 
 /** Independent read-only charging feedback. It never touches the pen connection actor. */
 final class PenChargingMonitor {
@@ -50,7 +52,9 @@ final class PenChargingMonitor {
     private FrameLayout window;
     private PenChargeCardView card;
     private final Runnable dismiss = () -> hide(true);
-    private final Runnable poll = this::sample;
+    private final Runnable sampleEvent = this::sample;
+    private final Runnable acquisitionDeadline = this::sample;
+    private boolean acquiring;
     private final UEventObserver chargerEvents = new UEventObserver() {
         @Override public void onUEvent(UEvent event) { requestSample(); }
     };
@@ -77,11 +81,12 @@ final class PenChargingMonitor {
         if (legacy != null) { legacy.cancel(NOTICE); legacy.deleteNotificationChannel(CHANNEL); }
         HandlerThread thread = new HandlerThread("ShengPenCharge");
         thread.start(); worker = new Handler(thread.getLooper());
-        chargerEvents.startObserving("POWER_SUPPLY_REVERSE_PEN_CHG_STATE=");
+        chargerEvents.startObserving("POWER_SUPPLY_REVERSE_PEN_");
+        chargerEvents.startObserving("POWER_SUPPLY_PEN_HALL");
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         context.registerReceiver(screenChanges, filter, Context.RECEIVER_EXPORTED);
-        worker.post(poll);
+        worker.post(sampleEvent);
     }
 
     private String word(String chinese, String english) {
@@ -90,19 +95,22 @@ final class PenChargingMonitor {
     }
 
     private void requestSample() {
-        worker.removeCallbacks(poll);
-        worker.post(poll);
+        worker.removeCallbacks(sampleEvent);
+        worker.post(sampleEvent);
     }
 
     private void sample() {
-        worker.removeCallbacks(poll);
+        worker.removeCallbacks(sampleEvent);
         ChargeStatus value = PenChargingState.read();
         String name = readModelName(value);
         main.post(() -> {
             try { publish(value, name); }
             catch (RuntimeException error) { Log.e("ShengPenCharge", "Charging feedback unavailable", error); }
         });
-        worker.postDelayed(poll, power.isInteractive() ? 500 : 8000);
+        boolean waiting = value.state == ChargeStatus.State.ACQUIRING;
+        if (waiting && !acquiring) worker.postDelayed(acquisitionDeadline, ChargeAcquisition.TIMEOUT_MS);
+        if (!waiting) worker.removeCallbacks(acquisitionDeadline);
+        acquiring = waiting;
     }
 
     private String readModelName(ChargeStatus status) {
@@ -144,8 +152,12 @@ final class PenChargingMonitor {
     }
 
     private void publish(ChargeStatus status, String name) {
-        if (status.state != previous.state || status.level != previous.level)
+        if (status.state != previous.state || status.level != previous.level
+                || !Objects.equals(status.address, previous.address)) {
             Log.i("ShengPenCharge", "state=" + status.state + " level=" + status.level);
+            context.getContentResolver().notifyChange(
+                    Uri.parse("content://org.lineageos.sheng.stylus.charging/status"), null, 0);
+        }
         previous = status;
         displayedName = name;
         session.update(status);

@@ -62,6 +62,7 @@ final class PenGattSession extends BluetoothGattCallback {
     private Consumer<byte[]> completion;
     private Runnable deferred;
     private final Runnable timeout = this::operationTimeout;
+    private final Runnable wakeDeadline = () -> observe(awake, currentDock);
     private final Runnable connectionTimeout = () -> close("GATT connection timeout");
 
     PenGattSession(Context context, Handler actor, BluetoothDevice device, BluetoothAdapter adapter,
@@ -125,6 +126,8 @@ final class PenGattSession extends BluetoothGattCallback {
     void observe(boolean on, int dock) {
         if (closed) return;
         boolean wentOff = awake && !on;
+        if (!on) actor.removeCallbacks(wakeDeadline);
+        boolean waking = !awake && on;
         awake = on; currentDock = dock;
         if (!on || dock != 1) {
             pointerRequested = false;
@@ -133,6 +136,7 @@ final class PenGattSession extends BluetoothGattCallback {
         // A docked pen must still observe screen On/Off. Releasing its 120 Hz
         // cap does not turn the screen off or restart the panel's wake interval.
         wakeGate.observe(on, SystemClock.uptimeMillis());
+        if (waking) actor.postDelayed(wakeDeadline, 1000);
         buttons.setAvailable(on && ready && dock == 1 && buttonSubscribed);
         if (!on || dock != 1) {
             features.clear(); attemptedSensitivity = -1; attemptedVibration = -1;
@@ -195,6 +199,7 @@ final class PenGattSession extends BluetoothGattCallback {
         if (closed) return;
         closed = true; deferred = null;
         buttons.close(); features.clear();
+        actor.removeCallbacks(wakeDeadline);
         actor.removeCallbacks(timeout); actor.removeCallbacks(connectionTimeout);
         // Bluetooth/service teardown can throw before its own bookkeeping
         // finishes. Attempt each resource independently so a failed disconnect
