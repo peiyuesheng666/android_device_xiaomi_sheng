@@ -26,8 +26,9 @@ final class KeyboardBacklight {
     }
 
     // Darkness is temporary. Preserve the target for the next interactive session.
-    void screenOff(IntPredicate submit) {
-        submitLevel(0, submit);
+    void screenOff(boolean mcuAwake, IntPredicate submit) {
+        // SLEEP can precede ACTION_SCREEN_OFF. A late write can wake the MCU.
+        if (mcuAwake) submitLevel(0, submit);
     }
 
     private void submitLevel(int level, IntPredicate submit) {

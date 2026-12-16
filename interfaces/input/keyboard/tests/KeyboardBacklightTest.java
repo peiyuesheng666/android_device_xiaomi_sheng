@@ -41,11 +41,17 @@ public final class KeyboardBacklightTest {
         }
         check(sent, List.of(60, 0, 60, 60, 0, 60));
         sent.clear();
-        control.screenOff(send);
-        control.screenOff(send); // Duplicate screen-off notification.
+        control.invalidate(); // MCU reported SLEEP before SCREEN_OFF.
+        control.screenOff(false, send);
+        check(sent, List.of());
+        control.apply(true, send);
+        check(sent, List.of(60));
+        sent.clear();
+        control.screenOff(true, send);
+        control.screenOff(true, send); // Duplicate screen-off notification.
         control.invalidate(); // MCU woke while the tablet was asleep.
-        control.screenOff(value -> false);
-        control.screenOff(send);
+        control.screenOff(true, value -> false);
+        control.screenOff(true, send);
         control.apply(true, send); // Restore the unchanged manual setting.
         check(sent, List.of(0, 0, 60));
         System.out.println("PASS keyboard backlight submission lifecycle");

@@ -121,8 +121,8 @@ final class KeyboardController implements KeyboardHal.Listener {
             boolean screenOff = active && connected && !usable;
             attached = connected; active = usable;
             cancel(); attempts = 0; nextAttempt = 0;
-            needsWake = true; awake = false;
             if (screenOff) darkenKeyboard();
+            needsWake = true; awake = false;
             if (!connected) { verified = false; keyboardType = -1; }
         }
         hinge.listen(usable && verified);
@@ -256,7 +256,7 @@ final class KeyboardController implements KeyboardHal.Listener {
     private void darkenKeyboard() {
         // Use the existing link only. Never send POWER or start authentication in sleep.
         if (attached && verified && KeyboardProtocol.hasBacklight(keyboardType)) {
-            backlight.screenOff(this::submitBacklight);
+            backlight.screenOff(awake, this::submitBacklight);
         }
     }
 
