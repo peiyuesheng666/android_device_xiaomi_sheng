@@ -1,0 +1,6 @@
+id=sheng_cast_audio
+name=Sheng R2 - Cast audio trial
+version=1.0
+versionCode=1
+author=sheng local
+description=Stereo scrcpy, DP and wired effect routes. Action checks mounts and playback. Disable and reboot to restore.

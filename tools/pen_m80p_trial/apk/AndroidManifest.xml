@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.sheng.m80ptrial" android:versionName="1.0" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+  <application android:label="普通笔临时测试" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:icon="@drawable/pen">
+    <activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|uiMode|density|screenLayout">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

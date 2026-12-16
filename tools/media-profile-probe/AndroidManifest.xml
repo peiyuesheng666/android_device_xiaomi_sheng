@@ -1,0 +1,1 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.sheng.mediaprofileprobe"><uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/><application android:label="Sheng media profile diagnostic" android:debuggable="true"><receiver android:name=".ProfileReceiver" android:exported="true"/></application></manifest>

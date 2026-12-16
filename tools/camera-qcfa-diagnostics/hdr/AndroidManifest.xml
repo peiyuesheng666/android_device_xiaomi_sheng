@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.sheng.hdraudit">
+    <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <application android:label="Sheng HDR audit">
+        <activity android:name=".ShengHdrAudit" android:exported="true" android:permission="android.permission.DUMP" android:screenOrientation="locked"/>
+    </application>
+</manifest>

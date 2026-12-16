@@ -1,0 +1,11 @@
+#!/sbin/sh
+# SPDX-License-Identifier: Apache-2.0
+umask 022
+OUTFD=$2
+ZIPFILE=$3
+export OUTFD ZIPFILE
+[ -f /data/adb/magisk/util_functions.sh ] || exit 1
+. /data/adb/magisk/util_functions.sh
+[ "$BOOTMODE" = true ] || exit 1
+install_module
+exit $?

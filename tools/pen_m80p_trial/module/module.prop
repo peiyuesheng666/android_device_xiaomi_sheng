@@ -1,0 +1,6 @@
+id=sheng_m80p_trial
+name=Sheng M80p - Palm contact trial (155)
+version=4.0
+versionCode=4
+author=sheng local
+description=PixelOS R2 only. Action: start foreground 3-minute M80p THP trial. Reboot restores stock. No boot service.
