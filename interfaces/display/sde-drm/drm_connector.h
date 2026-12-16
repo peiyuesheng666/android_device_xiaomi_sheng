@@ -114,6 +114,8 @@ class DRMConnector {
   int fd_ = -1;
   drmModeConnector *drm_connector_ = {};
   DRMPropertyManager prop_mgr_ {};
+  uint32_t wb_csc_property_ = 0;
+  uint32_t wb_csc_blob_ = 0;
   bool skip_connector_reload_ = false; //  Usually set to true for new TV/pluggable displays.
   DRMStatus status_ = DRMStatus::FREE;
   std::unique_ptr<DRMPPManager> pp_mgr_{};

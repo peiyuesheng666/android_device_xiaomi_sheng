@@ -591,6 +591,9 @@ void DRMConnectorManager::MapEncoderToConnector(std::map<uint32_t, uint32_t> *en
 #define __CLASS__ "DRMConnector"
 
 DRMConnector::~DRMConnector() {
+  if (wb_csc_blob_) {
+    drmModeDestroyPropertyBlob(fd_, wb_csc_blob_);
+  }
   if (drm_connector_) {
     drmModeFreeConnector(drm_connector_);
   }
@@ -611,6 +614,11 @@ void DRMConnector::ParseProperties() {
     }
 
     string property_name(info->name);
+    if (property_name == "wb_csc_config" && (info->flags & DRM_MODE_PROP_BLOB)) {
+      wb_csc_property_ = info->prop_id;
+      drmModeFreeProperty(info);
+      continue;
+    }
     DRMProperty prop_enum = prop_mgr_.GetPropertyEnum(property_name);
 
     if (prop_enum == DRMProperty::INVALID) {
@@ -1151,6 +1159,23 @@ void DRMConnector::Perform(DRMOps code, drmModeAtomicReq *req, va_list args) {
 
     case DRMOps::CONNECTOR_SET_OUTPUT_FB_ID: {
       uint32_t fb_id = va_arg(args, uint32_t);
+      // sheng SDE requires the CSC blob on both TEST_ONLY and real YUV writeback.
+      // CDM reads the low 32 bits as S15.16, unlike the plane CSC UAPI. Match
+      // the driver's limited-range RGB -> YUV coefficients (S4.9) and 10-bit clamps.
+      if (fb_id && wb_csc_property_) {
+        static constexpr sde_drm_csc_v1 csc = {
+            {131 * 128, 258 * 128, 50 * 128, -75 * 128, -148 * 128, 225 * 128,
+             225 * 128, -187 * 128, -36 * 128},
+            {0, 0, 0}, {64, 512, 512}, {0, 1023, 0, 1023, 0, 1023},
+            {64, 940, 64, 960, 64, 960},
+        };
+        static_assert(sizeof(csc) == 144, "Unexpected writeback CSC ABI");
+        if (!wb_csc_blob_ && drmModeCreatePropertyBlob(fd_, &csc, sizeof(csc), &wb_csc_blob_)) {
+          DRM_LOGE("Connector %u: writeback CSC blob creation failed: %d", obj_id, errno);
+        } else if (drmModeAtomicAddProperty(req, obj_id, wb_csc_property_, wb_csc_blob_) < 0) {
+          DRM_LOGE("Connector %u: writeback CSC property failed: %d", obj_id, errno);
+        }
+      }
       drmModeAtomicAddProperty(req, obj_id, prop_mgr_.GetPropertyId(DRMProperty::FB_ID), fb_id);
       DRM_LOGD("Connector %d: Setting fb_id %d", obj_id, fb_id);
     } break;
