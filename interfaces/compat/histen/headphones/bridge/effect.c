@@ -368,7 +368,10 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
     // SET_DEVICE does not identify a physical endpoint. Even the same mask
     // can announce another headset. Never carry its audio or DSP state over.
     s->device = mask;
-    rc = change_route(s, !s->post && mask == AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES, true);
+    bool headphones = mask == AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES ||
+                      mask == AUDIO_DEVICE_OUT_WIRED_HEADPHONE ||
+                      mask == AUDIO_DEVICE_OUT_WIRED_HEADSET || mask == AUDIO_DEVICE_OUT_USB_HEADSET;
+    rc = change_route(s, !s->post && headphones, true);
     break;
   }
   case EFFECT_CMD_ENABLE:

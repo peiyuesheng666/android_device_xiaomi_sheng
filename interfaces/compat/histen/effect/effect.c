@@ -32,7 +32,7 @@ typedef struct {
   pthread_mutex_t lock;
   effect_config_t config;
   _Atomic enum { IDLE, ACTIVE, DRAIN } state;
-  bool speaker;
+  uint32_t mix_device;
   Transport link;
   uint64_t block;
   size_t pos, remaining;
@@ -70,7 +70,7 @@ static uint64_t render(Instance *s, const float *in, float *out,
   }
   uint64_t completed = 0;
   while (frames) {
-    if (!s->speaker || s->state == IDLE) {
+    if (!s->mix_device || s->state == IDLE) {
       for (size_t i = 0; i < frames * 2; ++i)
         out[i] = add ? out[i] + in[i] : in[i];
       return completed;
@@ -267,7 +267,7 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
     clear_audio(s);
     if (capacity)
       *capacity = 0;
-    if (s->state == ACTIVE && s->speaker) {
+    if (s->state == ACTIVE && s->mix_device) {
       int rc = transport_start(&s->link);
       if (rc)
         s->state = IDLE;
@@ -313,17 +313,20 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
   case EFFECT_CMD_SET_DEVICE: {
     uint32_t mask;
     memcpy(&mask, data, sizeof(mask));
-    bool speaker = mask == AUDIO_DEVICE_OUT_SPEAKER ||
-                   mask == AUDIO_DEVICE_OUT_SPEAKER_SAFE;
-    if (speaker == s->speaker)
+    // Reset processing history when moving between local and captured PCM.
+    if (mask != AUDIO_DEVICE_OUT_SPEAKER && mask != AUDIO_DEVICE_OUT_SPEAKER_SAFE &&
+        mask != AUDIO_DEVICE_OUT_REMOTE_SUBMIX && mask != AUDIO_DEVICE_OUT_AUX_DIGITAL &&
+        mask != (AUDIO_DEVICE_OUT_SPEAKER | AUDIO_DEVICE_OUT_REMOTE_SUBMIX))
+      mask = 0;
+    if (mask == s->mix_device)
       break;
     transport_stop(&s->link);
     clear_audio(s);
     if (s->state == DRAIN)
       s->state = IDLE;
-    if (s->state == ACTIVE && speaker)
+    if (s->state == ACTIVE && mask)
       rc = transport_start(&s->link);
-    s->speaker = speaker && !rc;
+    s->mix_device = rc ? 0 : mask;
     break;
   }
   case EFFECT_CMD_ENABLE:
@@ -333,7 +336,7 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
     }
     transport_stop(&s->link);
     clear_audio(s);
-    if (s->speaker)
+    if (s->mix_device)
       rc = transport_start(&s->link);
     s->state = rc ? IDLE : ACTIVE;
     break;
@@ -342,7 +345,7 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
       rc = -ENOSYS;
       break;
     }
-    if (s->speaker && (s->pos || s->block)) {
+    if (s->mix_device && (s->pos || s->block)) {
       if (s->pos) {
         float *slot = s->history[s->block % HISTORY_BLOCKS];
         memset(slot + 2 * s->pos, 0, (BLOCK - s->pos) * 2 * sizeof(float));

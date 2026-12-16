@@ -24,6 +24,8 @@ final class BoseHeadphones {
     // A2DP must have already passed the media route's headphone category/class check.
     static int port(int filteredType) {
         switch (filteredType) {
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_REMOTE_SUBMIX:
             case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return 0;
             case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
             case AudioDeviceInfo.TYPE_WIRED_HEADSET: return 3;

@@ -68,13 +68,15 @@ int main(int argc, char **argv) {
     assert(cmd(h,EFFECT_CMD_SET_CONFIG,sizeof(cfg),&cfg)==-EINVAL);
     assert(!cmd(h,EFFECT_CMD_ENABLE,0,NULL));
     uint32_t denied[]={0,AUDIO_DEVICE_OUT_SPEAKER,AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER,
-       AUDIO_DEVICE_OUT_WIRED_HEADPHONE,AUDIO_DEVICE_OUT_USB_HEADSET,AUDIO_DEVICE_OUT_BLE_HEADSET,
+       AUDIO_DEVICE_OUT_USB_DEVICE,AUDIO_DEVICE_OUT_REMOTE_SUBMIX,AUDIO_DEVICE_OUT_BLE_HEADSET,
        AUDIO_DEVICE_OUT_SPEAKER|AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES};
     for(size_t i=0;i<sizeof(denied)/sizeof(denied[0]);i++) {
         route(h,denied[i]); assert(classify(h,1)==-ENODEV); dry(h);
     }
     route(h,AUDIO_DEVICE_OUT_BLUETOOTH_A2DP); dry(h);
     if (post || !strcmp(argv[1],"generic")) assert(!classify(h,1));
+    else if (!strcmp(argv[1],"wired")) route(h,AUDIO_DEVICE_OUT_WIRED_HEADPHONE);
+    else if (!strcmp(argv[1],"usb")) route(h,AUDIO_DEVICE_OUT_USB_HEADSET);
     else route(h,AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES);
     if (!strcmp(argv[1],"absent")) {usleep(120000); dry(h);}
     else {

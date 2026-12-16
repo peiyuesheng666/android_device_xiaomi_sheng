@@ -11,8 +11,10 @@ final class HvsHeadphones {
   static final int CLASSIFY = 0x53485048;
   // filteredType already includes the active address's system category / Bluetooth class check.
   static UUID target(int filteredType, boolean identifiedEndpoint, boolean speaker, boolean phones) {
-    if (filteredType == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && speaker) return RoutedEffect.HISTEN_SPEAKER;
-    if (filteredType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && identifiedEndpoint && phones) return UUID_HP;
+    if ((filteredType == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+        filteredType == AudioDeviceInfo.TYPE_REMOTE_SUBMIX || filteredType == AudioDeviceInfo.TYPE_HDMI) && speaker) return RoutedEffect.HISTEN_SPEAKER;
+    if ((filteredType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || CastMediaRoute.wired(filteredType))
+        && identifiedEndpoint && phones) return UUID_HP;
     return null;
   }
 

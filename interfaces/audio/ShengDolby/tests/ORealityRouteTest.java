@@ -24,8 +24,8 @@ public final class ORealityRouteTest {
           "headphone route not selected for device type " + type);
     expect(OReality.SPEAKER.equals(OReality.forOutput(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)),
         "built-in speaker must retain its dedicated calibration");
-    expect(OReality.forOutput(AudioDeviceInfo.TYPE_HDMI) == null,
-        "unsupported output must not select an unrelated calibration");
+    expect(OReality.SPEAKER.equals(OReality.forOutput(AudioDeviceInfo.TYPE_HDMI)),
+        "DP stereo program");
     for (int raw : new int[] {AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER,
         AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP})
       expect(OReality.forOutput(OReality.mediaEndpointType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, raw, AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN)) == null,

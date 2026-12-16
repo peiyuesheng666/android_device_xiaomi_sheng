@@ -35,7 +35,8 @@ final class ViperCure {
   }
 
   static UUID target(int output, boolean speakerRegistered, boolean cureRegistered, Endpoint endpoint) {
-    if (output == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return speakerRegistered ? RoutedEffect.VIPER_SPEAKER : null;
+    if (output == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+        output == AudioDeviceInfo.TYPE_REMOTE_SUBMIX || output == AudioDeviceInfo.TYPE_HDMI) return speakerRegistered ? RoutedEffect.VIPER_SPEAKER : null;
     return cureRegistered && endpoint != null && OReality.HEADPHONES.equals(OReality.forOutput(output)) ? UUID_HP : null;
   }
 

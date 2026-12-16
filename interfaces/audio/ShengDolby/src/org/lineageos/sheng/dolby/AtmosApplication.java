@@ -133,7 +133,7 @@ public final class AtmosApplication extends ContextWrapper {
   private boolean headphonesRegistered, speakerRegistered, histenRegistered, hvsRegistered, hvsDeviceRegistered, viperRegistered;
   private boolean cureRegistered, miRegistered;
   private ViperCure.Endpoint cureEndpoint;
-  private android.media.AudioDeviceAttributes a2dpHeadphones;
+  private android.media.AudioDeviceAttributes musicHeadphones;
   private volatile int oRealityRouteHint = R.string.effect_picker_unavailable;
   private volatile int histenRouteHint = R.string.effect_picker_unavailable;
   private volatile int viperRouteHint = R.string.effect_picker_unavailable;
@@ -217,7 +217,7 @@ public final class AtmosApplication extends ContextWrapper {
     harmanCodec = new HarmanCodec(this, worker, this::onHarmanCodecChanged, primaryA2dp::contains);
     boseOffers = new BoseOfferRefresh(worker::post, this::refreshBoseOffer);
     spatial = new OppoSpatial(this, worker, MEDIA, preferences, boseOffers);
-    routedEffect = new RoutedEffect(this::availableImplementation, () -> a2dpHeadphones, () -> cureEndpoint,
+    routedEffect = new RoutedEffect(this::availableImplementation, () -> musicHeadphones, () -> cureEndpoint,
         key -> {
           int strength = preferences.getInt(key, ViperCure.DEFAULT);
           return ViperCure.valid(strength) ? strength : ViperCure.DEFAULT;
@@ -401,13 +401,15 @@ public final class AtmosApplication extends ContextWrapper {
 
   private int mediaOutputType() {
     cureEndpoint = null;
-    a2dpHeadphones = null;
+    musicHeadphones = null;
     if (!monitoringRoute) return AudioDeviceInfo.TYPE_UNKNOWN;
     try {
       var audio = getSystemService(AudioManager.class);
       var outputs = audio.getDevicesForAttributes(MEDIA);
-      if (outputs.size() == 1) {
-        var device = outputs.get(0);
+      // A mirrored mix keeps the physical endpoint's existing profile. A sole
+      // default remote submix uses the stereo program without claiming a headset.
+      var device = CastMediaRoute.select(outputs);
+      if (device != null) {
         int category = AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN;
         int deviceClass = 0;
         if (device.getInternalType() == android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP
@@ -419,8 +421,9 @@ public final class AtmosApplication extends ContextWrapper {
         }
         int filtered = OReality.mediaEndpointType(device.getType(), device.getInternalType(), category,
             OReality.isBluetoothHeadphoneClass(deviceClass));
-        if (filtered == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && BluetoothAdapter.checkBluetoothAddress(device.getAddress()))
-          a2dpHeadphones = device;
+        if (CastMediaRoute.wired(filtered) || (filtered == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+            && BluetoothAdapter.checkBluetoothAddress(device.getAddress())))
+          musicHeadphones = device;
         if (cureRegistered && ViperCure.supported(device.getInternalType(), device.getAddress())) {
           try {
             if (device.getInternalType() == android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP
@@ -442,10 +445,14 @@ public final class AtmosApplication extends ContextWrapper {
 
   private String harmanRoute(int output) {
     if (!miRegistered) return null;
+    if (CastMediaRoute.wired(output) && musicHeadphones != null)
+      return harman.installed(true) ? "wired/" + output + "/" + musicHeadphones.getAddress() : null;
+    if (output == AudioDeviceInfo.TYPE_HDMI) return harman.installed(false) ? "dp" : null;
+    if (output == AudioDeviceInfo.TYPE_REMOTE_SUBMIX) return harman.installed(false) ? "submix" : null;
     if (output == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return harman.installed(false) ? "speaker" : null;
-    if (output != AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || a2dpHeadphones == null || !harman.installed(true))
+    if (output != AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || musicHeadphones == null || !harman.installed(true))
       return null;
-    String address = a2dpHeadphones.getAddress();
+    String address = musicHeadphones.getAddress();
     String codec = harmanCodec.musicCodec(address);
     // Renegotiation may reopen the playback graph at the same address.
     return codec == null ? null : address + "/" + codec;
@@ -481,8 +488,8 @@ public final class AtmosApplication extends ContextWrapper {
     spatial.route(); // Also update the earphone shortcut while a different effect is selected.
     int output = mediaOutputType();
     UUID oppo = OReality.forOutput(output);
-    boolean generic = a2dpHeadphones != null && a2dpHeadphones.getInternalType() == android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP;
-    UUID histen = HvsHeadphones.target(output, a2dpHeadphones != null, histenRegistered,
+    boolean generic = musicHeadphones != null && musicHeadphones.getInternalType() == android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP;
+    UUID histen = HvsHeadphones.target(output, musicHeadphones != null, histenRegistered,
         generic ? hvsDeviceRegistered : hvsRegistered);
     if (generic && histen != null) histen = HvsDevice.UUID_HP;
     boolean oppoAvailable = (OReality.SPEAKER.equals(oppo) && speakerRegistered)
@@ -492,7 +499,7 @@ public final class AtmosApplication extends ContextWrapper {
     histenRouteHint = histen != null ? 0 : output == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         || output == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || !(histenRegistered || hvsRegistered || hvsDeviceRegistered)
         ? R.string.effect_picker_unavailable : R.string.effect_picker_speaker;
-    boolean a2dp = output == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && a2dpHeadphones != null;
+    boolean a2dp = output == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && musicHeadphones != null;
     harmanCodec.monitor(miRegistered && a2dp && harman.installed(true));
     harmanHint = harmanOffer(output, harmanRoute(output));
     updateBoseOffer(output);
@@ -927,7 +934,7 @@ public final class AtmosApplication extends ContextWrapper {
       if (workerGeneration != requestGeneration) return;
       // Keep the user's routed effect selection across a transient empty or unsupported route.
       boolean suspended = mode == EFFECT_OFF && (isRouted(desiredEffect) || desiredEffect == EFFECT_BOSE || desiredEffect == EFFECT_HARMAN);
-      harmanStatus = mode == EFFECT_HARMAN && !harman.ownsRoute("speaker") ? R.string.harman_headphones_enabled
+      harmanStatus = mode == EFFECT_HARMAN && !harman.ownsRoute("speaker") && !harman.ownsRoute("submix") && !harman.ownsRoute("dp") ? R.string.harman_headphones_enabled
           : suspended && desiredEffect == EFFECT_HARMAN ? R.string.harman_suspended : 0;
       if (mode == EFFECT_BOSE && (desiredBoseProgram != verifiedBoseProgram || desiredBosePort != verifiedBosePort)) {
         if (!preferences.edit().putInt(boseProgramKey(desiredBosePort), desiredBoseProgram).commit())

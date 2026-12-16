@@ -36,6 +36,8 @@ final class OReality {
 
   static UUID forOutput(int type) {
     switch (type) {
+      case AudioDeviceInfo.TYPE_HDMI:
+      case AudioDeviceInfo.TYPE_REMOTE_SUBMIX:
       case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return SPEAKER;
       case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
       case AudioDeviceInfo.TYPE_WIRED_HEADSET:
