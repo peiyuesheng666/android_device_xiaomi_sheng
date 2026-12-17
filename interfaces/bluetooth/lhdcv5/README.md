@@ -9,3 +9,7 @@
 当前适配处理带 V5 能力的立体声 ABR 配置。本机非 V2 控制器通过 QTI 多媒体启停命令传递协商 IE，输入不受支持时由蓝牙栈决定软件路径。哈曼应用按活动耳机地址和主 HAL 的 A2DP 输出路由选择音乐场景。
 
 sheng OS3.0.303.0.WNXCNXM 的 `vendor/lib64/vendor.qti.hardware.bluetooth.audio-V1-ndk.so` 原件 SHA-256 为 `cb763c8d709d4d885916a158e2b18cac3e63776604757daa95c5e8b0f4901bdf`。提取清单为四个厂商调用方分配机型专属库名。
+
+`build.sh` 在私有挂载视图中给 sheng 的 QTI AIDL provider 添加 `libsheng_bt_pcm` 依赖。仅重定向软件 PCM 能力查询和参数校验。192 kHz 双声道沿用 96 kHz 的位深约束，校验副本不改变实际会话采样率。其余软件配置由原库校验，硬件卸载入口保持原样。
+
+单独增量构建使用 `pcm/stage.sh REFERENCE_OUT NEW_DIRECTORY PROVIDER_SO`。输入为同版 sheng 已构建的 OUT 和已经完成 QTI 私有 ABI 处理的 provider。将输出的 `libsheng_bt_pcm.so` 放到 `vendor/lib64`，配套 provider 放到 `vendor/lib64/hw`，同步目标文件的 vendor 文件权限清单后重建 vendor 和 AVB。

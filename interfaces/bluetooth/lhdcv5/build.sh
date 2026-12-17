@@ -18,7 +18,11 @@ expected=af925d08ea46426e27b1dc6f8d15e7a7f1b2f7ae
 [[ $(git -C "$bt" rev-parse HEAD) == "$expected" ]]
 mkdir "$work/upper" "$work/mount-work"
 mount -t overlay overlay -o "lowerdir=$bt,upperdir=$work/upper,workdir=$work/mount-work" "$bt"
-trap 'umount "$bt" && rm -rf -- "$work"' EXIT
+vendor=$root/vendor/xiaomi/sheng
+mkdir "$work/vendor-upper" "$work/vendor-work"
+mount -t overlay overlay -o "lowerdir=$vendor,upperdir=$work/vendor-upper,workdir=$work/vendor-work" "$vendor"
+trap 'umount "$vendor" && umount "$bt" && rm -rf -- "$work"' EXIT
+bash "$d/pcm/prepare-provider.sh" "$vendor"
 (cd "$bt" && git apply --check "$d/pixelos-bt.patch" && git apply "$d/pixelos-bt.patch" &&
     git apply --check "$d/qti-controller.patch" && git apply "$d/qti-controller.patch")
 h=$bt/system/audio_hal_interface/sheng

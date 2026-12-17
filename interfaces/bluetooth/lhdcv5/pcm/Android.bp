@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_library_shared {
+    name: "libsheng_bt_pcm",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["pcm.cpp"],
+    shared_libs: [
+        "android.hardware.bluetooth.audio-V2-ndk",
+        "libbinder_ndk",
+        "libbluetooth_audio_session_aidl_qti",
+    ],
+}
