@@ -30,57 +30,29 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #=============================================================================
 
+function read_memory_size() {
+    local key unit
+    read -r key MemTotal unit < /proc/meminfo || return 1
+    [ "$key" = MemTotal: ] && [ "$unit" = kB ] || return 1
+    case "$MemTotal" in ''|0*|*[!0-9]*) return 1 ;; esac
+    RamSizeGB=$(( (MemTotal + 1048575) / 1048576 ))
+}
+
+# Only called when Android's MMD feature flag is explicitly disabled.
 function configure_zram_parameters() {
-	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-	MemTotal=${MemTotalStr:16:8}
-
-	low_ram=`getprop ro.config.low_ram`
-
-	# Zram disk - 75% for Go and < 2GB devices .
-	# For >2GB Non-Go devices, size = 50% of RAM size. Limit the size to 4GB.
-	# And enable lz4 zram compression for Go targets.
-
-	let RamSizeGB="( $MemTotal / 1048576 ) + 1"
-	diskSizeUnit=M
-	if [ $RamSizeGB -le 2 ]; then
-		let zRamSizeMB="( $RamSizeGB * 1024 ) * 3 / 4"
-	else
-		let zRamSizeMB="( $RamSizeGB * 1024 ) / 2"
-	fi
-
-	# use MB avoid 32 bit overflow
-	if [ $zRamSizeMB -gt 4096 ]; then
-		let zRamSizeMB=4096
-	fi
-
-	if [ "$low_ram" == "true" ]; then
-		echo lz4 > /sys/block/zram0/comp_algorithm
-	fi
-
-	if [ -f /sys/block/zram0/disksize ]; then
-		if [ -f /sys/block/zram0/use_dedup ]; then
-			echo 1 > /sys/block/zram0/use_dedup
-		fi
-		echo "$zRamSizeMB""$diskSizeUnit" > /sys/block/zram0/disksize
-
-		# ZRAM may use more memory than it saves if SLAB_STORE_USER
-		# debug option is enabled.
-		if [ -e /sys/kernel/slab/zs_handle ]; then
-			echo 0 > /sys/kernel/slab/zs_handle/store_user
-		fi
-		if [ -e /sys/kernel/slab/zspage ]; then
-			echo 0 > /sys/kernel/slab/zspage/store_user
-		fi
-
-		mkswap /dev/block/zram0
-		swapon /dev/block/zram0 -p 32758
-	fi
+    local size mb
+    read -r size < /sys/block/zram0/disksize || return 1
+    [ "$size" = 0 ] || return 0
+    read_memory_size || return 1
+    mb=$((RamSizeGB * 512))
+    [ "$mb" -le 4096 ] || mb=4096
+    # The kernel rejects resizing an initialized disk. Never format on failure.
+    echo "${mb}M" > /sys/block/zram0/disksize || return 1
+    mkswap /dev/block/zram0 || return 1
+    swapon /dev/block/zram0 -p 32758
 }
 
 function configure_read_ahead_kb_values() {
-	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-	MemTotal=${MemTotalStr:16:8}
-
 	dmpts=$(ls /sys/block/*/queue/read_ahead_kb | grep -e dm -e mmc -e sd)
 	# dmpts holds below read_ahead_kb nodes if exists:
 	# /sys/block/dm-0/queue/read_ahead_kb to /sys/block/dm-10/queue/read_ahead_kb
@@ -107,26 +79,7 @@ function configure_read_ahead_kb_values() {
 }
 
 function configure_memory_parameters() {
-	# Set Memory parameters.
-	#
-	# Set per_process_reclaim tuning parameters
-	# All targets will use vmpressure range 50-70,
-	# All targets will use 512 pages swap size.
-	#
-	# Set Low memory killer minfree parameters
-	# 32 bit Non-Go, all memory configurations will use 15K series
-	# 32 bit Go, all memory configurations will use uLMK + Memcg
-	# 64 bit will use Google default LMK series.
-	#
-	# Set ALMK parameters (usually above the highest minfree values)
-	# vmpressure_file_min threshold is always set slightly higher
-	# than LMK minfree's last bin value for all targets. It is calculated as
-	# vmpressure_file_min = (last bin - second last bin ) + last bin
-	#
-	# Set allocstall_threshold to 0 for all targets.
-	#
-
-	configure_zram_parameters
+	read_memory_size || return 1
 	configure_read_ahead_kb_values
 	echo 100 > /proc/sys/vm/swappiness
 
@@ -141,10 +94,6 @@ function configure_memory_parameters() {
 		echo never > /sys/kernel/mm/transparent_hugepage/enabled
 	fi
 
-	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-	MemTotal=${MemTotalStr:16:8}
-	let RamSizeGB="( $MemTotal / 1048576 ) + 1"
-
 	# Set the min_free_kbytes to standard kernel value
 	if [ $RamSizeGB -ge 8 ]; then
 		echo 11584 > /proc/sys/vm/min_free_kbytes
@@ -157,7 +106,12 @@ function configure_memory_parameters() {
 	fi
 }
 
-configure_memory_parameters
+if [ "$1" = --zram-fallback ]; then
+    configure_zram_parameters
+    exit $?
+fi
+
+configure_memory_parameters || log -p w -t sheng-memory 'Memory setup incomplete'
 
 if [ -f /sys/devices/soc0/soc_id ]; then
 	platformid=`cat /sys/devices/soc0/soc_id`

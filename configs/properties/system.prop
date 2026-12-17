@@ -40,4 +40,14 @@ ro.hwui.texture_cache_size=72
 # Media
 media.settings.xml?=/odm/etc/media_profiles_kalama.xml
 
+# MMD owns ZRAM. Recompress idle pages only; keep swap off flash.
+mmd.zram.enabled=true
+mmd.zram.size=50%
+mmd.zram.device_priority=32758
+mmd.zram.comp_algorithm=lz4
+mmd.zram.recompression.enabled=true
+mmd.zram.recompression.algorithm=zstd
+mmd.zram.recompression.huge.enabled=false
+mmd.zram.writeback.enabled=false
+
 # RIL

@@ -148,6 +148,17 @@ service kernel-post-boot /vendor/bin/sh /vendor/bin/init.kernel.post_boot.sh
     disabled
     oneshot
 
+# MMD sets this flag at boot completion. Do not race mmd_setup or run in charger mode.
+on property:mmd.enabled_aconfig=false && property:sys.boot_completed=1
+    start vendor.sheng-zram-fallback
+
+service vendor.sheng-zram-fallback /vendor/bin/sh /vendor/bin/init.kernel.post_boot.sh --zram-fallback
+    class core
+    user root
+    group root system
+    disabled
+    oneshot
+
 on property:sys.boot_completed=1
     write /dev/kmsg "Boot completed "
     #Reset read ahead for dm-0, dm-1 and dm-2 to 512kb
