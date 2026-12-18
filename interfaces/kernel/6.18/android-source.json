@@ -134,7 +134,7 @@
     "apply_tool": "git apply (upstream overlay includes the pinned AFDO binary profile)",
     "adaptation_contract": "provenance/android-lts-adaptation.json"
   },
-  "kernel_release": "6.18.39-peiyuesheng-sheng-kernel",
+  "kernel_release": "6.18.39-android17-6-peiyuesheng-sheng-kernel",
   "pystore": {
     "slot_bytes": 5242880,
     "slots": 2,
