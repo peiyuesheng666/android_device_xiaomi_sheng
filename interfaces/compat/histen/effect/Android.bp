@@ -5,7 +5,7 @@ cc_library_shared {
     relative_install_path: "soundfx",
     srcs: ["effect.c", "transport.c"],
     ldflags: ["-Wl,-rpath,$ORIGIN"],
-    shared_libs: ["libdl"],
+    shared_libs: ["libdl", "liblog"],
     header_libs: ["libhardware_headers"],
     cflags: ["-Wall", "-Wextra", "-Werror", "-fvisibility=hidden"],
 }

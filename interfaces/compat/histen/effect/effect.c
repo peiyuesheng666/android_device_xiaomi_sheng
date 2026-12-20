@@ -36,7 +36,8 @@ typedef struct {
   Transport link;
   uint64_t block;
   size_t pos, remaining;
-  bool wet_before, wet_now;
+  bool wet_before, wet_now, aligned;
+  float dry[WORDS];
   size_t delay;
   bool audible_wet, partial_failed;
   _Atomic uint64_t wet_blocks;
@@ -45,7 +46,7 @@ typedef struct {
 
 static void clear_audio(Instance *s) {
   s->pos = s->block = s->remaining = 0;
-  s->wet_before = s->wet_now = false;
+  s->aligned = s->wet_before = s->wet_now = false;
   s->delay = MIN_DELAY;
   s->audible_wet = s->partial_failed = false;
   atomic_store_explicit(&s->wet_blocks, 0, memory_order_relaxed);
@@ -59,10 +60,10 @@ static uint64_t render(Instance *s, const float *in, float *out,
   const bool add =
       s->config.outputCfg.accessMode == EFFECT_BUFFER_ACCESS_ACCUMULATE;
   // Give the worker a complete mixer period to process a large batch, plus
-  // the existing 20 ms margin. Retain the high-water mark until reset.
+  // 10 ms margin at 40 ms mixer periods; keep short periods unchanged.
   size_t blocks = (frames + BLOCK - 1) / BLOCK;
   if (s->state == ACTIVE && blocks >= MIN_DELAY) {
-    size_t target = blocks + MIN_DELAY;
+    size_t target = blocks + (blocks == 8 ? 2 : MIN_DELAY);
     if (target > HISTORY_BLOCKS)
       target = HISTORY_BLOCKS;
     if (target > s->delay)
@@ -80,7 +81,8 @@ static uint64_t render(Instance *s, const float *in, float *out,
       s->audible_wet = s->partial_failed = false;
       // Fallback after losing wet uses dry history at the same delay.
       uint64_t source = s->block - s->delay;
-      memcpy(s->ready, s->history[source % HISTORY_BLOCKS], sizeof(s->ready));
+      memcpy(s->dry, s->history[source % HISTORY_BLOCKS], sizeof(s->dry));
+      if (s->wet_now) s->aligned = true;
       s->wet_before = s->wet_now;
       s->wet_now = s->block >= s->delay &&
                    transport_receive(&s->link, s->block - s->delay, s->ready);
@@ -92,17 +94,14 @@ static uint64_t render(Instance *s, const float *in, float *out,
       n = s->remaining;
     if (s->state == ACTIVE)
       memcpy(slot + 2 * s->pos, in, n * 2 * sizeof(float));
+    // After first wet output never skip/replay 50 ms on a late reply.
+    // Copy dry samples before overwriting a history slot at capacity.
     for (size_t i = 0; i < n * 2; ++i) {
-      float sample = in[i];
-      if (s->wet_now && s->wet_before) {
-        sample = s->ready[2 * s->pos + i];
-      } else if (s->wet_before != s->wet_now) {
-        // On loss, fade from the time-aligned delayed dry slot. On
-        // recovery, fade from current dry into the matching wet reply.
-        float mix = (float)(s->pos + i / 2 + 1) / BLOCK;
-        if (!s->wet_now)
-          mix = 1.0f - mix;
-        sample += (s->ready[2 * s->pos + i] - sample) * mix;
+      size_t idx = 2 * s->pos + i;
+      float sample = s->aligned ? s->dry[idx] : in[i];
+      if (s->wet_now) {
+        if (s->wet_before) sample = s->ready[idx];
+        else sample += (s->ready[idx] - sample) * ((float)(s->pos + i/2 + 1) / BLOCK);
       }
       out[i] = add ? out[i] + sample : sample;
       if (s->wet_now && !s->audible_wet) {
@@ -120,7 +119,7 @@ static uint64_t render(Instance *s, const float *in, float *out,
       if (s->audible_wet && !s->partial_failed)
         ++completed;
       if (s->state == ACTIVE)
-        transport_submit(&s->link, s->block, slot);
+        transport_submit(&s->link, s->block, slot, s->aligned && !s->wet_now);
       ++s->block;
       s->pos = 0;
     }
@@ -349,7 +348,7 @@ static int control(Instance *s, uint32_t cmd, uint32_t size, void *data,
       if (s->pos) {
         float *slot = s->history[s->block % HISTORY_BLOCKS];
         memset(slot + 2 * s->pos, 0, (BLOCK - s->pos) * 2 * sizeof(float));
-        transport_submit(&s->link, s->block, slot);
+        transport_submit(&s->link, s->block, slot, s->aligned && !s->wet_now);
       }
       s->remaining = BLOCK * s->delay;
       s->state = DRAIN;

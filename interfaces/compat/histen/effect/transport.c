@@ -2,6 +2,8 @@
 #include "../direct/direct.h"
 #include <dlfcn.h>
 #include <errno.h>
+extern int __android_log_print(int, const char *, const char *, ...);
+#include <sys/resource.h>
 #include <poll.h>
 #include <stddef.h>
 #include <string.h>
@@ -13,17 +15,17 @@
 
 _Static_assert(ATOMIC_INT_LOCK_FREE == 2 && ATOMIC_BOOL_LOCK_FREE == 2,
                "audio callback requires lock-free atomics");
-enum { COLD_MS = 2500, HOT_MS = 50, RETRY_MS = 100 };
+enum { COLD_MS = 2500, HOT_MS = 50 };
 static const struct sockaddr_un endpoint = {
     .sun_family = AF_UNIX, .sun_path = "/dev/socket/sheng_histen"};
 
 // A single producer and a single consumer own opposite cursors of each ring.
-static bool push(Queue *q, uint64_t seq, const float *pcm) {
+static bool push(Queue *q, uint64_t seq, const float *pcm, bool late) {
   unsigned h = atomic_load_explicit(&q->head, memory_order_relaxed);
   if (h - atomic_load_explicit(&q->tail, memory_order_acquire) == CAPACITY)
     return false;
   Packet *p = &q->slots[h % CAPACITY];
-  p->seq = seq;
+  p->seq = seq; p->late = late;
   memcpy(p->pcm, pcm, sizeof(p->pcm));
   atomic_store_explicit(&q->head, h + 1, memory_order_release);
   return true;
@@ -42,9 +44,13 @@ static void wake_worker(Transport *t) {
   uint64_t one = 1;
   (void)write(t->wake, &one, sizeof(one));
 }
-void transport_submit(Transport *t, uint64_t seq, const float *pcm) {
+void transport_submit(Transport *t, uint64_t seq, const float *pcm, bool late) {
+  // A failed socket may resume once on a new playback event, never a timer.
+  if (atomic_load_explicit(&t->rearm, memory_order_acquire) &&
+      atomic_exchange_explicit(&t->rearm, false, memory_order_acq_rel))
+    wake_worker(t);
   if (atomic_load_explicit(&t->ready, memory_order_acquire) &&
-      push(&t->requests, seq, pcm))
+      push(&t->requests, seq, pcm, late))
     wake_worker(t);
 }
 bool transport_receive(Transport *t, uint64_t seq, float *pcm) {
@@ -74,8 +80,8 @@ static int wait_for(Transport *t, int fd, short events, int64_t deadline) {
   bool idle = fd >= 0 && events == 0;
   struct pollfd fds[] = {{t->wake, POLLIN, 0}, {fd, idle ? POLLIN : events, 0}};
   while (!atomic_load(&t->stopping)) {
-    int64_t left = deadline - millis();
-    if (left <= 0)
+    int64_t left = deadline ? deadline - millis() : -1;
+    if (deadline && left <= 0)
       return 0;
     int rc = poll(fds, 2, (int)left);
     if (rc < 0 && errno == EINTR)
@@ -178,7 +184,13 @@ static bool render(Transport *t, Direct *d, int fd, Packet *p, int64_t deadline)
 }
 static void *worker(void *arg) {
   Transport *t = arg;
+  // Keep the renderer below mixer priority. Never modify the binder pool.
+  pthread_setname_np(pthread_self(), "ShengPCM1273");
+  if (getpriority(PRIO_PROCESS, 0) > -16)
+    (void)setpriority(PRIO_PROCESS, 0, -16);
   bool try_direct = true;
+  bool resumed = false, late = false;
+  uint64_t start = 0; unsigned events = 0;
   while (!atomic_load(&t->stopping)) {
     Direct d = {0};
     try_direct = try_direct && direct_open(&d);
@@ -195,7 +207,7 @@ static void *worker(void *arg) {
       while (!atomic_load(&t->stopping)) {
         const Packet *head = front(&t->requests);
         if (!head) {
-          if (wait_for(t, fd, 0, millis() + 100) < 0)
+          if (wait_for(t, fd, 0, 0) < 0)
             break;
           continue;
         }
@@ -208,7 +220,15 @@ static void *worker(void *arg) {
         healthy = render(t, &d, fd, &p, millis() + HOT_MS);
         if (!healthy)
           break;
-        push(&t->replies, p.seq, p.pcm);
+        push(&t->replies, p.seq, p.pcm, false);
+        if (late != p.late) {
+          late = p.late;
+          if (late) start = p.seq;
+          if (events < 48) {
+            ++events;
+            __android_log_print(4,"ShengPCM1273","%s block=%llu gap_ms=%llu",late?"late":"restored",(unsigned long long)p.seq,(unsigned long long)(late?0:(p.seq-start)*5));
+          }
+        }
       }
     }
     atomic_store(&t->ready, false);
@@ -222,8 +242,11 @@ static void *worker(void *arg) {
     }
     if (fd >= 0)
       close(fd);
-    int64_t retry = millis() + RETRY_MS;
-    while (wait_for(t, -1, 0, retry) > 0) {
+    if (resumed || atomic_load(&t->stopping)) break;
+    resumed = true;
+    atomic_store(&t->rearm, true);
+    while (atomic_load(&t->rearm) && !atomic_load(&t->stopping)) {
+      if (wait_for(t, -1, 0, 0) < 0) return NULL;
     }
   }
   return NULL;
@@ -234,6 +257,7 @@ int transport_start(Transport *t) {
   atomic_init(&t->replies.head, 0);
   atomic_init(&t->replies.tail, 0);
   atomic_init(&t->stopping, false);
+  atomic_init(&t->rearm, false);
   atomic_store(&t->ready, false);
   t->wake = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
   if (t->wake < 0)
