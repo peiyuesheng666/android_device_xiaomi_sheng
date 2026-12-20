@@ -1,0 +1,11 @@
+--- ViewRootImpl.java
++++ ViewRootImpl.java
+@@ -6999,7 +6999,7 @@
+
+         logColorMode(colorMode, false);
+
+-        float automaticRatio = mAttachInfo.mThreadedRenderer.setColorMode(colorMode);
++        if (mHdrRenderState.release.defer(colorMode, mHdrRenderState.getRenderHdrSdrRatio())) { mHdrRenderState.setDesiredHdrSdrRatio(false, 1f); return; } float automaticRatio = mAttachInfo.mThreadedRenderer.setColorMode(colorMode);
+         if (desiredRatio == 0 || desiredRatio > automaticRatio) {
+             desiredRatio = automaticRatio;
+         }

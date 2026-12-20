@@ -1,0 +1,68 @@
+--- HdrRenderState.java
++++ HdrRenderState.java
+@@ -26,6 +26,7 @@
+     private static final float TRANSITION_PER_MS = 0.01f;
+
+     private final ViewRootImpl mViewRoot;
++    final ShengHdrRelease release;
+
+     private boolean mIsHdrEnabled = false;
+     private boolean mIsListenerRegistered = false;
+@@ -39,6 +40,7 @@
+
+     HdrRenderState(ViewRootImpl viewRoot) {
+         mViewRoot = viewRoot;
++        release = new ShengHdrRelease(viewRoot, this);
+     }
+
+     @Override
+@@ -52,6 +54,7 @@
+     }
+
+     void stopListening() {
++        release.finish();
+         if (mIsListenerRegistered) {
+             mViewRoot.mDisplay.unregisterHdrSdrRatioChangedListener(this);
+             mIsListenerRegistered = false;
+@@ -60,13 +63,14 @@
+
+     void startListening() {
+         if (isHdrEnabled() && !mIsListenerRegistered && mViewRoot.mDisplay != null) {
+-            mViewRoot.mDisplay.registerHdrSdrRatioChangedListener(mViewRoot.mExecutor, this);
++            mViewRoot.mDisplay.registerHdrSdrRatioChangedListener(release.syncFrame() ? release : mViewRoot.mExecutor, this);
+             mIsListenerRegistered = true;
+         }
+     }
+
+     /** @return true if something changed, else false */
+     boolean updateForFrame(long frameTimeMillis) {
++        if (mUpdateHdrSdrRatioInfo && release.syncFrame()) forceUpdateHdrSdrRatio();
+         boolean hasUpdate = mUpdateHdrSdrRatioInfo;
+         mUpdateHdrSdrRatioInfo = false;
+         mRenderHdrSdrRatio = mTargetHdrSdrRatio;
+@@ -109,6 +113,12 @@
+     }
+
+     void forceUpdateHdrSdrRatio() {
++        if (release.active()) {
++            mTargetHdrSdrRatio = release.sample();
++            mUpdateHdrSdrRatioInfo = true;
++            if (!release.active()) stopListening();
++            return;
++        }
+         if (isHdrEnabled()) {
+             mTargetHdrSdrRatio = Math.min(mDesiredHdrSdrRatio,
+                     mViewRoot.mDisplay.getHdrSdrRatio());
+@@ -120,6 +130,12 @@
+
+     void setDesiredHdrSdrRatio(boolean isHdrEnabled, float desiredRatio) {
+         mIsHdrEnabled = isHdrEnabled;
++        if (release.active()) {
++            mDesiredHdrSdrRatio = mTargetDesiredHdrSdrRatio = 1f;
++            forceUpdateHdrSdrRatio();
++            mViewRoot.invalidate();
++            return;
++        }
+         mLastUpdateMillis = SystemClock.uptimeMillis();
+         if (desiredRatio != mTargetDesiredHdrSdrRatio) {
+             mTargetDesiredHdrSdrRatio = desiredRatio;
