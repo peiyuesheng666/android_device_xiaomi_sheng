@@ -37,6 +37,7 @@
 #ifndef __HWC_DISPLAY_BUILTIN_H__
 #define __HWC_DISPLAY_BUILTIN_H__
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -183,6 +184,13 @@ class HWCDisplayBuiltIn : public HWCDisplay, public SyncTask<LayerStitchTaskCode
   void PostCommitStitchLayers();
   bool NeedsLargeCompPerfHint();
   void ValidateUiScaling();
+  void UpdateHdrExit(bool hdr);
+  // HIDL brightness calls are not serialized with validation.
+  std::atomic<float> panel_level_{-1.f};
+  float sdr_level_ = -1.f;
+  bool had_hdr_ = false;
+  nsecs_t exit_start_ = 0;
+  double exit_gain_ = 1.;
   void EnablePartialUpdate();
   uint32_t GetUpdatingAppLayersCount();
   void LoadMixedModePerfHintThreshold();

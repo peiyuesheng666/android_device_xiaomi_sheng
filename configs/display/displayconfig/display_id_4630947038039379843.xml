@@ -173,9 +173,10 @@
             <nits>900.0</nits>
         </point>
     </screenBrightnessMap>
-    <!-- Temporary slider updates already bypass ramps. Keep the stock slow rates. -->
-    <screenBrightnessRampFastDecrease>8.0</screenBrightnessRampFastDecrease>
-    <screenBrightnessRampFastIncrease>8.0</screenBrightnessRampFastIncrease>
+    <!-- HDR-only transitions use these shared fast ramps (HLG units/s).
+         Use the sheng stock fast rate, not a fixed HDR duration. Slider drags bypass ramps. -->
+    <screenBrightnessRampFastDecrease>0.415903</screenBrightnessRampFastDecrease>
+    <screenBrightnessRampFastIncrease>0.415903</screenBrightnessRampFastIncrease>
     <screenBrightnessRampSlowDecrease>0.23228346</screenBrightnessRampSlowDecrease>
     <screenBrightnessRampSlowIncrease>0.23228346</screenBrightnessRampSlowIncrease>
     

@@ -42,6 +42,7 @@
 #include <stdarg.h>
 #include <sys/mman.h>
 
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -259,6 +260,18 @@ HWC2::Error HWCDisplayBuiltIn::PreValidateDisplay(bool *exit_validate) {
     MarkLayersForClientComposition();
   }
 
+  // HWUI can render extended sRGB/P3 into RGBA8888. This is not an
+  // STC HDR video layer: track its range separately for LCD release only.
+  bool extended_ui = false;
+  for (auto *layer : layer_set_) {
+    const int32_t ds = layer->GetLayerDataspace();
+    if ((ds & HAL_DATASPACE_RANGE_MASK) == HAL_DATASPACE_RANGE_EXTENDED &&
+        (ds & HAL_DATASPACE_TRANSFER_MASK) == HAL_DATASPACE_TRANSFER_SRGB) {
+      extended_ui = true;
+      break;
+    }
+  }
+  UpdateHdrExit(extended_ui || layer_stack_.flags.hdr_present);
   uint32_t refresh_rate = 0;
   display_intf_->GetRefreshRate(&refresh_rate);
   current_refresh_rate_ = refresh_rate;
@@ -360,6 +373,14 @@ HWC2::Error HWCDisplayBuiltIn::CommitStitchLayers() {
 }
 
 HWC2::Error HWCDisplayBuiltIn::SetPowerMode(HWC2::PowerMode mode, bool teardown) {
+  if (mode != HWC2::PowerMode::On) {
+    if (exit_gain_ != 1.) color_mode_->RestoreColorTransform();
+    exit_start_ = 0;
+    exit_gain_ = 1.;
+    had_hdr_ = false;
+    sdr_level_ = -1.f;
+    panel_level_ = -1.f;
+  }
   auto status = HWCDisplay::SetPowerMode(mode, teardown);
   if (status != HWC2::Error::None) {
     return status;
@@ -1084,8 +1105,55 @@ HWC2::Error HWCDisplayBuiltIn::SetPendingRefresh() {
   return HWC2::Error::None;
 }
 
+// HIDL 2.4 has no per-frame SDR white point command. Once the last HDR
+// layer is gone, track the remaining LCD boost on the SDR-only frames.
+void HWCDisplayBuiltIn::UpdateHdrExit(bool hdr) {
+  if (id_ != HWC_DISPLAY_PRIMARY) return;
+  if (hdr == had_hdr_ && !exit_start_ && exit_gain_ == 1.) {
+    if (!hdr) sdr_level_ = panel_level_.load();
+    return;
+  }
+  const float panel = panel_level_.load();
+  const auto now = systemTime(SYSTEM_TIME_MONOTONIC);
+  if (hdr != had_hdr_) {
+    ALOGI("ShengHdr transition hdr=%d panel=%f sdr=%f", hdr, panel, sdr_level_);
+    had_hdr_ = hdr;
+    exit_start_ = !hdr && sdr_level_ > 0.f && panel > sdr_level_ ? now : 0;
+  }
+  double gain = 1.;
+  if (exit_start_ && panel > sdr_level_ && !color_tranform_failed_) {
+    // Bound recovery when auto brightness or the user changed the SDR target.
+    const double elapsed = (now - exit_start_) / 1e9;
+    const double recovery = std::clamp((elapsed - 0.65) / 0.55, 0., 1.);
+    gain = std::sqrt(std::max(0.04, double(sdr_level_) / panel));
+    gain += (1. - gain) * recovery;
+    // A brightness change during release must not deepen the old compensation.
+    if (exit_gain_ < 1.) gain = std::max(gain, exit_gain_);
+  }
+  if (gain < 0.998) {
+    if (color_mode_->ApplySdrGain(gain)) {
+      if (exit_gain_ == 1.) ALOGI("ShengHdr hold gain=%f", gain);
+      exit_gain_ = gain;
+      pending_refresh_ = true;
+      callbacks_->Refresh(id_);
+      return;
+    }
+    ALOGW("ShengHdr gain unsupported");
+  }
+  if (exit_gain_ != 1.) {
+    auto result = color_mode_->RestoreColorTransform();
+    ALOGI("ShengHdr release panel=%f result=%d", panel, static_cast<int>(result));
+    // Keep the restore pending on failure; retry on the next natural frame.
+    pending_refresh_ = true;
+    if (result == HWC2::Error::None) exit_gain_ = 1.;
+  }
+  exit_start_ = 0;
+  if (!hdr) sdr_level_ = panel;
+}
+
 HWC2::Error HWCDisplayBuiltIn::SetPanelBrightness(float brightness) {
   DisplayError ret = display_intf_->SetPanelBrightness(brightness);
+  if (ret == kErrorNone) panel_level_ = brightness;
   if (ret != kErrorNone) {
     return HWC2::Error::NoResources;
   }

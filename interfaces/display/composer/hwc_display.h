@@ -135,6 +135,15 @@ class HWCColorMode {
   HWC2::Error SetColorModeFromClientApi(std::string mode_string);
   virtual HWC2::Error SetColorTransform(const float *matrix, android_color_transform_t hint);
   virtual HWC2::Error RestoreColorTransform();
+  // Scale a copy, never the framework's saved accessibility/night-light transform.
+  bool ApplySdrGain(double gain) {
+    double m[kColorTransformMatrixCount];
+    CopyColorTransformMatrix(color_matrix_, m);
+    for (unsigned i = 0; i < kColorTransformMatrixCount; ++i) {
+      if (i % 4 != 3) m[i] *= gain;
+    }
+    return display_intf_->SetColorTransform(kColorTransformMatrixCount, m) == kErrorNone;
+  }
   virtual ColorMode GetCurrentColorMode() { return current_color_mode_; }
   virtual RenderIntent GetCurrentRenderIntent() { return current_render_intent_; }
   virtual HWC2::Error ApplyCurrentColorModeWithRenderIntent(bool hdr_present);
