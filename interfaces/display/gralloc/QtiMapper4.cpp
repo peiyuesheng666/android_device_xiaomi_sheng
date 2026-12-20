@@ -230,6 +230,16 @@ Return<Error> QtiMapper::validateBufferSize(void *buffer,
                                     static_cast<uint32_t>(descriptor_info.format),
                                     static_cast<uint64_t>(descriptor_info.usage));
     info.layer_count = descriptor_info.layerCount;
+    // Use the allocator's actual FP16 layout, including for buffers imported
+    // after a service restart. Do not relax the dma-buf size check.
+    constexpr uint64_t window = GRALLOC_USAGE_HW_TEXTURE | GRALLOC_USAGE_HW_RENDER |
+                                GRALLOC_USAGE_HW_COMPOSER;
+    if (info.format == HAL_PIXEL_FORMAT_RGBA_FP16 && info.layer_count == 1 &&
+        info.usage == (window | GRALLOC_USAGE_PRIVATE_ALLOC_UBWC) &&
+        hnd->usage == window && hnd->format == info.format &&
+        !(hnd->flags & qtigralloc::PRIV_FLAGS_UBWC_ALIGNED)) {
+      info.usage = window;
+    }
     err = static_cast<IMapper_4_0_Error>(buf_mgr_->ValidateBufferSize(hnd, info));
   }
   return err;

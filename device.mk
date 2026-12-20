@@ -154,7 +154,7 @@ PRODUCT_PACKAGES += \
     sheng_snapdragon_color_libs_config
 
 PRODUCT_PACKAGES += \
-    android.hardware.graphics.mapper@4.0-impl-qti-display \
+    android.hardware.graphics.mapper@4.0-impl-qti-display-sheng \
     vendor.qti.hardware.display.demura-service \
     vendor.qti.hardware.display.allocator-service-sheng \
     vendor.qti.hardware.display.composer-service-sheng

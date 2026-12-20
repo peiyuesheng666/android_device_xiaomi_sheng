@@ -23,7 +23,7 @@ PRODUCT_PACKAGES += \
     sheng_adreno32_libEGL_adreno_alias \
     sheng_adreno32_libGLESv2_adreno_alias \
     sheng_adreno32_libq3dtools_adreno_alias \
-    android.hardware.graphics.mapper@4.0-impl-qti-display:32
+    android.hardware.graphics.mapper@4.0-impl-qti-display-sheng:32
 
 # ARM32 stock audio HAL closure; each module has ELF checks enabled.
 PRODUCT_PACKAGES += \

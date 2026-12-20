@@ -207,6 +207,12 @@ class QtiMapper : public IQtiMapper {
     uint64_t usage;
     std::memcpy(&usage, &in[index], sizeof(usage));
     index += sizeof(usage);
+    // sheng: isolate the shared FP16 render/scanout layout for A/B testing.
+    constexpr uint64_t fp16Window = GRALLOC_USAGE_HW_TEXTURE | GRALLOC_USAGE_HW_RENDER |
+                                    GRALLOC_USAGE_HW_COMPOSER | GRALLOC_USAGE_PRIVATE_ALLOC_UBWC;
+    if (format == HAL_PIXEL_FORMAT_RGBA_FP16 && usage == fp16Window && layer_count == 1) {
+      usage &= ~static_cast<uint64_t>(GRALLOC_USAGE_PRIVATE_ALLOC_UBWC);
+    }
     buf_descriptor->SetUsage(usage);
 
     uint64_t reserved_size;
