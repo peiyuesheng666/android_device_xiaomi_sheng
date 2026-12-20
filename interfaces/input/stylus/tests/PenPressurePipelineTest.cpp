@@ -44,6 +44,7 @@ int nextFd = 50000, product = 0x4d80, vendor = 34;
 bool duplicate = false, panelOn = true, failReply = false, badAck = false;
 int writesBeforeBrokenPipe = -1;
 uid_t peerUid = 1000;
+pid_t peerPid = 123;
 double now = 0;
 std::string identity = "70:61:EE:8A:6C:67", penName = "Xiaomi Focus Pen";
 char directoryToken;
@@ -179,6 +180,28 @@ void replay() {
     endpoint.reset(); hardware.reset();
     require(handles.empty(), "replay closes HID, ioctl, panel and socket descriptors");
     printf("captured_pressure_samples=%zu\n", samples);
+}
+void restartRouting() {
+    for (int type : {8, 3}) {
+        auto hardware = makePosixPenHardware();
+        hardware->stableOn(); now += 2;
+        PenController controller(*hardware);
+        require(controller.acquire(type) == Result::Applied && controller.setMode(37, 1) == Result::Applied,
+                "restart fixture ready");
+        std::array<uint8_t, 15> report{5, 3, 0};
+        for (int phase : {0, 1, 2}) {
+            if (phase != 2) ++peerPid;
+            if (phase == 1) writesBeforeBrokenPipe = 0;
+            const auto before = wire.size();
+            require(controller.forwardPressure(report.data(), report.size()) == Result::Applied,
+                    "reconnected pressure acknowledged");
+            require(wire.size() == before + (phase == 2 ? 1 : 2) && wire.back().operation == 7,
+                    "only the first sample on a new THP peer restores type");
+            if (phase != 2) require(wire[before].mode == 20 && wire[before].data[0] == (type | 16),
+                                    "restore actual pen model before pressure");
+        }
+        require(controller.release() == Result::Applied, "release after THP restart");
+    }
 }
 void malformedAndTransportFailures() {
     reports = {{2, 0x4b}, {5, 0, 0}}; reportIndex = 0;
@@ -338,6 +361,7 @@ int __wrap_connect(int, const struct sockaddr* address, socklen_t) {
 }
 int __wrap_getsockopt(int, int level, int option, void* value, socklen_t* length) {
     require(level == SOL_SOCKET && option == SO_PEERCRED, "THP peer credentials checked");
+    static_cast<ucred*>(value)->pid = peerPid;
     static_cast<ucred*>(value)->uid = peerUid; *length = sizeof(ucred); return 0;
 }
 int __wrap_fcntl(int fd, int command, ...) {
@@ -388,6 +412,6 @@ int main(int argc, char** argv) {
     std::string hex;
     while (reportsFile >> hex) reports.push_back(unhex(hex));
     require(!reports.empty(), "captured reports fixture readable");
-    identityBoundaries(); replay(); malformedAndTransportFailures(); mouseBoundaries();
+    identityBoundaries(); replay(); restartRouting(); malformedAndTransportFailures(); mouseBoundaries();
     printf("PASS pressure_pipeline_checks=%u hardware_tested=false transport_peer=host_double\n", assertions);
 }

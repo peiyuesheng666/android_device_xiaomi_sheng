@@ -38,7 +38,10 @@ class PosixPenHardware final : public PenHardware {
     double observedOn_ = -1;
     int pressureFd_ = -1;
 
-    static int connectThp() {
+    pid_t typePeer_ = -1;
+    int connectedType_ = 0;
+
+    static int connectThp(pid_t* pid = nullptr) {
         Fd socketFd(socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0));
         if (socketFd.value < 0) return -1;
         const timeval timeout{1, 0};
@@ -53,7 +56,8 @@ class PosixPenHardware final : public PenHardware {
         ucred peer{};
         socklen_t length = sizeof(peer);
         if (getsockopt(socketFd.value, SOL_SOCKET, SO_PEERCRED, &peer, &length) < 0
-                || length != sizeof(peer) || peer.uid != 1000) return -1;
+                || length != sizeof(peer) || peer.uid != 1000 || peer.pid <= 0) return -1;
+        if (pid) *pid = peer.pid;
         return fcntl(socketFd.value, F_DUPFD_CLOEXEC, 0);
     }
     static bool exchange(int fd, TouchCommand& command, bool* disconnectedBeforeWrite = nullptr) {
@@ -123,6 +127,9 @@ class PosixPenHardware final : public PenHardware {
         }
         if (pressureFd_ >= 0) { close(pressureFd_); pressureFd_ = -1; }
         return Result::Deferred;
+#elif defined(SHENG_PEN_HOST_TRANSPORT_TEST)
+        // Host transport fixture has no Android init or ODM firmware mount.
+        return type == 3 || type == 8 ? Result::Applied : Result::Invalid;
 #else
         (void)type;
         return Result::Error;
@@ -136,13 +143,38 @@ class PosixPenHardware final : public PenHardware {
     }
     bool notifyType(int value) override {
         if (value != 3 && value != 8 && value != 19 && value != 24) return false;
-        Fd fd(connectThp());
+        if (pressureFd_ >= 0) { close(pressureFd_); pressureFd_ = -1; }
+        connectedType_ = 0;
+        pid_t pid = -1;
+        Fd fd(connectThp(&pid));
+        if (!sendType(fd.value, value)) return false;
+        typePeer_ = pid;
+        if (value & 16) connectedType_ = value;
+        return true;
+    }
+  private:
+    static bool sendType(int fd, int value) {
         TouchCommand command;
         command.mode = 20;
         command.data[0] = value;
-        return exchange(fd.value, command) && command.panel == 0 && command.operation == 0
+        return exchange(fd, command) && command.panel == 0 && command.operation == 0
                 && command.mode == 20 && (command.count == 0 || command.count == 65535);
     }
+    int connectPressure() {
+        pid_t pid = -1;
+        int fd = connectThp(&pid);
+        if (fd < 0) return -1;
+        // THP forgets the pen model on restart even when the driver and
+        // profile symlink still identify Pro. Restore it on the same stream
+        // before forwarding any HID bytes, never on every pressure sample.
+        if (!connectedType_ || (pid != typePeer_ && !sendType(fd, connectedType_))) {
+            close(fd);
+            return -1;
+        }
+        typePeer_ = pid;
+        return fd;
+    }
+  public:
     bool setMode(int mode, int value) override {
         if (!panelOn()) return false;
         Fd fd(open("/dev/xiaomi-touch", O_RDWR | O_CLOEXEC));
@@ -155,7 +187,7 @@ class PosixPenHardware final : public PenHardware {
     bool pressure(const uint8_t* report, size_t length) override {
         if (!report || length != 15 || report[0] != 5) return false;
         const bool reused = pressureFd_ >= 0;
-        if (!reused) pressureFd_ = connectThp();
+        if (!reused) pressureFd_ = connectPressure();
         TouchCommand command;
         command.operation = 7;
         command.mode = 1088;
@@ -167,7 +199,7 @@ class PosixPenHardware final : public PenHardware {
         // Retry only if the kernel accepted zero bytes on that stream.
         if (reused && disconnectedBeforeWrite) {
             close(pressureFd_);
-            pressureFd_ = connectThp();
+            pressureFd_ = connectPressure();
             exchanged = exchange(pressureFd_, command);
         }
         const bool applied = exchanged && command.panel == 0
