@@ -46,11 +46,26 @@ inline std::optional<Selection> parse(const uint8_t* ie, size_t size, int64_t sp
     case 1: s.bits_per_sample = 32; break;
     default: return std::nullopt;
   }
-  // PixelOS selected adaptive quality. OS3 encodes this mode as 8.
-  if (specific1 != 0x8009) return std::nullopt;
-  s.quality = 8;
+  // PixelOS mirrors peer limits in bits 8..9 and 18..19 for the UI.
+  // Use the negotiated IE for both the DSP and controller, not this copy.
+  constexpr int64_t kPeerBitrateFields = (0x30LL << 4) | (0xc0LL << 12);
   s.max_bitrate = (ie[10] >> 4) & 3;
   s.min_bitrate = ie[10] >> 6;
+  // Match actual OS3 btaudio_offload_if bitrate slots, not the imported
+  // enum labels. Pixel 4 (320k) and 8 (1000k) have no exact fixed slot.
+  switch (specific1 & ~kPeerBitrateFields) {
+    case 0x8009: s.quality = 8; break;  // ABR, including Buds 4 0x8109
+    case 0x8003: s.quality = 4; break;  // 256k
+    case 0x8005: s.quality = 5; break;  // 400k
+    case 0x8006: s.quality = 6; break;  // 500k
+    case 0x8007: s.quality = 7; break;  // 900k
+    default: return std::nullopt;
+  }
+  if (s.quality != 8) {
+    constexpr uint8_t kMaxQuality[] = {7, 5, 6, 7};
+    if (s.quality > kMaxQuality[s.max_bitrate] ||
+        (s.quality == 4 && s.min_bitrate == 3)) return std::nullopt;
+  }
   s.features = ie[12];
   // Only ordinary stereo and low-latency stereo are qualified on this vendor ABI.
   // Reject optional media extensions instead of silently dropping them.

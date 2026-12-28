@@ -49,33 +49,24 @@ git -C hardware/xiaomi checkout c3de4412ad6317b820c8cef7c5e80b7cceb4acda
 └── elfutils-0.193/{include,lib}/
 ```
 
-## 准备构建
+## PixelOS 完整构建
 
-```sh
-python3.11 device/xiaomi/sheng/tools/prepare_sheng_rom.py --rom "$PWD" --kernel-deps /path/to/kernel-deps --check
-python3.11 device/xiaomi/sheng/tools/prepare_sheng_rom.py --rom "$PWD" --kernel-deps /path/to/kernel-deps
-```
+统一入口在私有挂载命名空间中暂存公共补丁，公共 checkout 保持原样。
+不要执行旧 prepare_sheng_rom.py 的写入模式或手动给公共仓库打补丁。
+使用有 mount/unshare 权限的 Linux 账户，内核源码入口、工具链和原厂输入须已就绪。
 
-脚本验证依赖、LFS 人脸输入和补丁基线，应用 `tools/patches/` 下三组必要 ROM 补丁，
-将本仓库 `prebuilts/` 的 DTB/DTBO 放到 `device/xiaomi/sheng-kernel`，建立内核入口
-`kernel/xiaomi/sheng -> sheng-build/sources/k618/ws/common`，并建立构建所需的
-`../diagnostics/kernel618-android-deps` 工具链链接。它不会刷机或修改 Git 历史。
-补丁基线不匹配时停止，需先适配补丁，不能直接忽略。
+运行 tools/build_full.sh，第一参数为全新的绝对 OUT 目录。
+追加 --preflight 时仅验证隔离补丁接入，不启动 Android 编译。
+不带该参数时固定使用 custom_sheng-cp2a-userdebug，并构建 pixelos 完整目标。
+SHENG_BUILD_JOBS 默认 4；每次选择独立且不存在的 OUT。
+旧入口 tools/build_hardware.sh --full 在 custom_sheng 下转发到此统一入口，要求显式 OUT_DIR。
 
-## 编译
-
-PixelOS：
-
-```sh
-export OUT_DIR=out-sheng-pixelos
-export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache
-source build/envsetup.sh
-lunch custom_sheng-cp2a-userdebug
-python3 device/xiaomi/sheng/tools/prepare_sheng_desktop_shell.py --rom "$PWD"
-python3 device/xiaomi/sheng/tools/prepare_sheng_desktop_settings.py --rom "$PWD"
-SHENG_LUNCH=custom_sheng-cp2a-userdebug SHENG_BUILD_JOBS=4 \
-    bash device/xiaomi/sheng/tools/build_hardware.sh --full
-```
+旧版 vendor 输入缺少私有蓝牙 ABI 时，设置 SHENG_STOCK_QTI_AUDIO_ABI 为已核验的 sheng OS3 原厂文件。
+身份和完整构建依赖不符时停止，不跳过错误、不替换成其它设备实现。
+完整入口包含已有 vendor 提取钩子、蓝牙协商/PCM/私有 ABI、桌面与 Settings、HDR v6、
+AON、内置光标及 SCO 音量补丁；其它设备模块、overlay、配置、内核通过产品规则构建。
+末尾对 SELinux、蓝牙 ABI 和网络产物执行检查；这些检查不替代实机验收。
+诊断程序、未验收试验和已撤回的 GPU/zram 改动不因存在于仓库就自动打进包。
 
 LineageOS 保留 `lineage_sheng-cp2a-userdebug` 产品入口，使用独立源码和输出目录。
 公共补丁可能需要适配；当前 PixelOS 的整包/实机验收不能代替 LineageOS 验收。
@@ -95,3 +86,19 @@ USB、Magisk、KernelSU 保留此前已验收版本，不重复测试。
 DP 采用最高可用刷新率优先、同刷新率选最大分辨率的已验收策略；
 不宣称任意分辨率切换绿色画面的底层问题已根治。手写笔掌拒仍待优化。
 公共仓库版本见 tools/patches/rom-manifest.xml；设备专属修复保留在设备树及内核树。
+
+
+### 完整依赖图检查
+
+使用 tools/build_full.sh NEW_ABSOLUTE_OUT --graph-only，在相同的隔离源码视图和产品目标下执行 m nothing，只解析完整构建图、不生成刷机镜像。OUT 必须是全新目录。图检查通过不代表模块编译、整包打包或设备回归通过。可用 SHENG_BUILD_JOBS 控制并发；低内存主机可配置 Go 自身的 GOMEMLIMIT。公共源码保持只读策略。
+
+产品全编或依赖图入口会检查可用内存与空闲交换之和至少 16 GiB（非充足保证）。若旧任务占用 /dev/shm，入口明确拒绝，不自动清理未知文件或终止其他任务。此分支 Soong 子命令使用 env -i，不能把父 shell 的 GOMEMLIMIT 当作已经生效的硬性内存限制。OUT 仍要求传入全新绝对路径，入口在调用环境工具前转换为相对源码根的等价拼写，以适应该分支的 Starlark 路径解析。
+
+
+### 外置 ext4 输出和续编
+
+默认仍使用全新、隔离的本机输出目录。显式授权的外置盘输出必须先在 WSL 中挂载 ext4 镜像，并将本轮隔离 OUT 绑定到原绝对路径。禁止直接使用 NTFS 作为 OUT。
+
+`SHENG_EXTERNAL_OUT_RECEIPT` 指向 root 所有、其他用户不可写的挂载身份 JSON，包含 `out`、`device`、`backing_image`、`image_device`、`image_inode`；预检会核对实际 ext4 挂载、loop 后端和镜像身份。该运行时凭证在重新挂载后需要重新核验生成。
+
+`SHENG_BUILD_RESUME=1` 只允许复用带有匹配 `sheng-full-build-origin.json` 和原完整构建暂存凭证的同一产品输出；不会清空它。迁移应在构建停止后完成最终同步及内容/元数据核对，再切换挂载。构建期间不得拔出或弹出外置盘。

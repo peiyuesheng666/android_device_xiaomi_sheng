@@ -171,6 +171,11 @@ def main():
                 raise ValueError('Unsafe target-files ZIP member path')
             metadata = {name: archive.read('META/' + name) for name in
                         ('misc_info.txt', 'ab_partitions.txt')}
+            from verify_sheng_policy import verify as verify_policy
+            def read_policy(name):
+                part, relative = name.split('/', 1)
+                return archive.read(part.upper() + '/' + relative)
+            receipt['odm_policy_sha256'] = verify_policy(read_policy, host / 'secilc')
             kernel_metadata = read_kernel_metadata(archive, product)
             metadata.update(kernel_metadata)
             receipt['ota_vintf_kernel_requirements_enforced'] = bool(kernel_metadata)

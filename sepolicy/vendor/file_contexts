@@ -89,3 +89,6 @@
 /vendor/bin/sheng-histen/etc/audio/audio_hvs_config\.xml         u:object_r:sheng_histen_hp_asset:s0
 /vendor/bin/sheng-histen/etc/audio/hrtfConfig\.bin               u:object_r:sheng_histen_hp_asset:s0
 /vendor/bin/sheng-histen/etc/audio/reverbConfig\.bin             u:object_r:sheng_histen_hp_asset:s0
+
+# Device-specific passthrough mapper, loaded in system and vendor clients.
+/vendor/lib(64)?/hw/android\.hardware\.graphics\.mapper@4\.0-impl-qti-display-sheng\.so u:object_r:same_process_hal_file:s0

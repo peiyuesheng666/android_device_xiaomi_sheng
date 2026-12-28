@@ -47,3 +47,7 @@ PRODUCT_NAME := custom_sheng
 
 # Keep HAL manifest enforcement for the sheng kernel with a non-GKI release string.
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
+# Do not resolve unrelated local PBAM00 modules in this sheng product.
+# Blueprint supports negative roots; missing sheng dependencies still fail.
+PRODUCT_SOURCE_ROOT_DIRS += -device/oppo/PBAM00/ -vendor/oppo/PBAM00/

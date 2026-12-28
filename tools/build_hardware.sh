@@ -23,6 +23,12 @@ fi
     echo 'SHENG_LUNCH must select a sheng product, release and build variant' >&2; exit 1;
 }
 product=${lunch_choice%%-*}
+# Full Pixel builds use the unified isolated source-staging entry. The legacy
+# module builder below must never write public Settings/Shell for a full build.
+if [[ "$full_build" == 1 && "$product" == custom_sheng ]]; then
+    [[ -n ${OUT_DIR:-} ]] || { echo 'Set OUT_DIR to a new absolute directory' >&2; exit 2; }
+    exec bash "$here/build_full.sh" "$OUT_DIR"
+fi
 jobs=${SHENG_BUILD_JOBS:-$(nproc)}
 stage_face_engine=${SHENG_STAGE_FACE_ENGINE:-1}
 analysis_memory_gib=${SHENG_ANALYSIS_MEMORY_GIB:-16}

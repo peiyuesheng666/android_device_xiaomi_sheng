@@ -44,7 +44,9 @@ cc_binary {
 // Match the sheng allocator for both client ABIs.
 cc_library_shared {
     name: "android.hardware.graphics.mapper@4.0-impl-qti-display-sheng",
-    stem: "android.hardware.graphics.mapper@4.0-impl-qti-display",
+    overrides: ["android.hardware.graphics.mapper@4.0-impl-qti-display"],
+    // A unique filename avoids duplicate install rules before package overrides.
+    stem: "android.hardware.graphics.mapper@4.0-impl-qti-display-sheng",
     defaults: ["qtidisplay_common_defaults"],
     sanitize: {
         integer_overflow: true,
@@ -80,5 +82,5 @@ cc_library_shared {
         "QtiMapper4.cpp",
         "QtiMapperExtensions.cpp",
     ],
-    vintf_fragments: ["android.hardware.graphics.mapper-impl-qti-display.xml"],
+    vintf_fragments: ["android.hardware.graphics.mapper-impl-qti-display-sheng.xml"],
 }

@@ -1,0 +1,164 @@
+--- a/AttentionDetector.java
++++ b/AttentionDetector.java
+@@ -40,6 +40,7 @@
+ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.util.FrameworkStatsLog;
+ import com.android.server.LocalServices;
++import com.android.server.attention.AttentionManagerService.ScreenAttentionRequest;
+ import com.android.server.wm.WindowManagerInternal;
+ 
+ import java.io.PrintWriter;
+@@ -76,7 +77,11 @@
+             "post_dim_check_duration_millis";
+ 
+     /** Default value in absence of {@link DeviceConfig} override. */
+-    static final long DEFAULT_POST_DIM_CHECK_DURATION_MILLIS = 0;
++    // Cover the actual dim interval, never extend the user's screen-off deadline.
++    static final long DEFAULT_POST_DIM_CHECK_DURATION_MILLIS = 10_000;
++    private Handler mDimHandler;
++    private long mAttentionDeadline;
++    private Runnable mCheckOnReturn;
+ 
+     private long mRequestedPostDimTimeoutMillis;
+ 
+@@ -122,7 +127,7 @@
+      * Monotonously increasing ID for the requests sent.
+      */
+     @VisibleForTesting
+-    protected int mRequestId;
++    protected volatile int mRequestId;
+ 
+     /**
+      * Last known user activity.
+@@ -163,12 +168,17 @@
+ 
+     @VisibleForTesting
+     void updateEnabledFromSettings(Context context) {
+-        mIsSettingEnabled = Settings.Secure.getIntForUser(context.getContentResolver(),
++        final boolean enabled = Settings.Secure.getIntForUser(context.getContentResolver(),
+                 Settings.Secure.ADAPTIVE_SLEEP, 0, UserHandle.USER_CURRENT) == 1;
++        synchronized (mLock) {
++            mIsSettingEnabled = enabled;
++            if (!enabled) cancelCurrentRequestIfAny();
++        }
+     }
+ 
+     public void systemReady(Context context) {
+         mContext = context;
++        mDimHandler = new Handler(context.getMainLooper());
+         updateEnabledFromSettings(context);
+         mContentResolver = context.getContentResolver();
+         mAttentionManager = LocalServices.getService(AttentionManagerInternal.class);
+@@ -238,9 +248,11 @@
+         mCallback = new AttentionCallbackInternalImpl(mRequestId);
+         mEffectivePostDimTimeoutMillis = Math.min(mRequestedPostDimTimeoutMillis,
+                 dimDurationMillis);
++        cancelRecheck();
++        mAttentionDeadline = nextScreenDimming + mEffectivePostDimTimeoutMillis;
+         Slog.v(TAG, "Checking user attention, ID: " + mRequestId);
+         final boolean sent = mAttentionManager.checkAttention(
+-                mPreDimCheckDurationMillis + mEffectivePostDimTimeoutMillis,
++                Math.max(0, mAttentionDeadline - now),
+                 mCallback);
+         if (!sent) {
+             mRequested.set(false);
+@@ -286,7 +298,37 @@
+         }
+     }
+ 
++    // Like MiuiAttentionDetector, give a single negative result a second chance at
++    // dim. A still-running positive-only sensor request needs no restart or polling.
++    private void checkOnReturn(int requestId) {
++        synchronized (mLock) {
++            if (requestId != mRequestId || mCheckOnReturn == null) return;
++            mCheckOnReturn = null;
++            final long now = SystemClock.uptimeMillis();
++            if (!mIsSettingEnabled || mWakefulness != PowerManagerInternal.WAKEFULNESS_AWAKE
++                    || now >= mAttentionDeadline || mRequested.get()
++                    || now > mLastUserActivityTime + mMaximumExtensionMillis
++                    || mWindowManager.isKeyguardShowingAndNotOccluded()) return;
++            mCallback = new AttentionCallbackInternalImpl(++mRequestId);
++            mCallback.mRecheck = true;
++            mRequested.set(true);
++            Slog.v(TAG, "Checking attention during dim, ID: " + mRequestId);
++            if (!mAttentionManager.checkAttention(mAttentionDeadline - now, mCallback)) {
++                mRequested.set(false);
++            }
++        }
++    }
++
++    private void cancelRecheck() {
++        if (mCheckOnReturn != null) {
++            mDimHandler.removeCallbacks(mCheckOnReturn);
++            mCheckOnReturn = null;
++        }
++    }
++
+     private void cancelCurrentRequestIfAny() {
++        cancelRecheck();
++        mAttentionDeadline = 0;
+         if (mRequested.get()) {
+             mAttentionManager.cancelAttentionCheck(mCallback);
+             mRequested.set(false);
+@@ -391,7 +433,9 @@
+     }
+ 
+     @VisibleForTesting
+-    final class AttentionCallbackInternalImpl extends AttentionCallbackInternal {
++    final class AttentionCallbackInternalImpl extends AttentionCallbackInternal
++            implements ScreenAttentionRequest {
++        private boolean mRecheck;
+         private final int mId;
+ 
+         AttentionCallbackInternalImpl(int id) {
+@@ -404,15 +448,22 @@
+             // If we don't check for request ID it's possible to get into a loop: success leads
+             // to the onUserAttention(), which in turn triggers updateUserActivity(), which will
+             // call back onSuccess() instantaneously if there is a cached value, and circle repeats.
+-            if (mId == mRequestId && mRequested.getAndSet(false)) {
+-                synchronized (mLock) {
+-                    if (mWakefulness != PowerManagerInternal.WAKEFULNESS_AWAKE) {
++            synchronized (mLock) {
++                if (mId == mRequestId && mRequested.getAndSet(false)) {
++                    if (!mIsSettingEnabled || SystemClock.uptimeMillis() >= mAttentionDeadline
++                            || mWindowManager.isKeyguardShowingAndNotOccluded()
++                            || mWakefulness != PowerManagerInternal.WAKEFULNESS_AWAKE) {
+                         if (DEBUG) Slog.d(TAG, "Device slept before receiving callback.");
+                         return;
+                     }
+                     if (result == AttentionService.ATTENTION_SUCCESS_PRESENT) {
+                         mOnUserAttention.run();
+                     } else {
++                        if (!mRecheck && result == AttentionService.ATTENTION_SUCCESS_ABSENT
++                                && mEffectivePostDimTimeoutMillis > 0) {
++                            mCheckOnReturn = () -> checkOnReturn(mId);
++                            mDimHandler.postAtTime(mCheckOnReturn, mLastActedOnNextScreenDimming);
++                        }
+                         resetConsecutiveExtensionCount();
+                     }
+                 }
+@@ -422,13 +473,23 @@
+         @Override
+         public void onFailure(int error) {
+             Slog.i(TAG, "Failed to check attention: " + error + ", ID: " + mId);
+-            mRequested.set(false);
++            // Cancellation can arrive while AttentionManager holds its lock.
++            // Post before taking PowerManager's lock, then check and clear the ID
++            // together so an old Binder failure cannot clear a newer request.
++            mDimHandler.post(() -> {
++                synchronized (mLock) {
++                    if (mId == mRequestId) mRequested.set(false);
++                }
++            });
+         }
+     }
+ 
+     private final class UserSwitchObserver extends SynchronousUserSwitchObserver {
+         @Override
+         public void onUserSwitching(int newUserId) throws RemoteException {
++            synchronized (mLock) {
++                cancelCurrentRequestIfAny();
++            }
+             updateEnabledFromSettings(mContext);
+         }
+     }

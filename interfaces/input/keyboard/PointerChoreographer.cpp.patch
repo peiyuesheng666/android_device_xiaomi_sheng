@@ -1,0 +1,25 @@
+--- a/PointerChoreographer.cpp
++++ b/PointerChoreographer.cpp
+@@ -25,6 +25,7 @@
+ #endif
+ #include <input/Keyboard.h>
+ #include <input/PrintTools.h>
++#include <linux/input.h>
+ #include <unordered_set>
+ 
+ #include "PointerChoreographer.h"
+@@ -748,7 +749,13 @@
+             }
+ 
+             mMouseDevices.emplace(info.getId());
+-            if ((!isKnownMouse || isNewMousePointer) && canUnfadeOnDisplay(displayId)) {
++            // sheng registers the keyboard's virtual mouse and touchpad even at boot.
++            // Leave their initially faded cursor alone until real pointer input arrives.
++            const auto& id = info.getIdentifier();
++            const bool shengKeyboardPointer = !info.isExternal() && id.bus == BUS_VIRTUAL &&
++                    id.vendor == 0x15d9 && (id.product == 0x00a1 || id.product == 0x00a2);
++            if (!shengKeyboardPointer && (!isKnownMouse || isNewMousePointer) &&
++                canUnfadeOnDisplay(displayId)) {
+                 mousePointerIt->second->unfade(PointerControllerInterface::Transition::IMMEDIATE);
+             }
+         }

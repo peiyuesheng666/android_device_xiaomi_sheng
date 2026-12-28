@@ -38,10 +38,26 @@ extern "C" void _start() {
       received.readFromParcel(wire.get())) _exit(6);
   if (!audio::BluetoothAudioCodecs::IsOffloadCodecConfigurationValid(
           audio::SessionType::A2DP_HARDWARE_OFFLOAD_ENCODING_DATAPATH, received)) _exit(7);
+  // Verify the peer-limited Buds 4 case and exact fixed-rate slots through QTI.
+  for (int setting : {0x8109, 0x8003, 0x8105, 0x8206, 0x8307}) {
+    ie[10] = 2 | ((setting >> 4) & 0x30);
+    auto selected = parse(ie, sizeof(ie), setting);
+    audio::CodecConfiguration next;
+    next.peerMtu = 663;
+    next.encodedAudioBitrate = 0;
+    if (!selected || !configure(*selected, *caps, next)) _exit(10);
+    ndk::ScopedAParcel parcel(AParcel_create());
+    audio::CodecConfiguration decoded;
+    if (next.writeToParcel(parcel.get()) || AParcel_setDataPosition(parcel.get(), 0) ||
+        decoded.readFromParcel(parcel.get())) _exit(11);
+    if (!audio::BluetoothAudioCodecs::IsOffloadCodecConfigurationValid(
+            audio::SessionType::A2DP_HARDWARE_OFFLOAD_ENCODING_DATAPATH, decoded)) _exit(12);
+  }
+  ie[10] = 2;
   caps->version.clear();
   if (configure(*s, *caps, c) || parse(ie, sizeof(ie) - 1, 0x8009)) _exit(8);
   ie[9] = 0x30;
   if (parse(ie, sizeof(ie), 0x8009)) _exit(9);
-  dprintf(1, "OS3 vendor configuration accepted for V5 48000/24 ABR; negative cases passed\n");
+  dprintf(1, "OS3 vendor configuration accepted for V5 48000/24 ABR, peer limits and fixed rates; negative cases passed\n");
   _exit(0);
 }

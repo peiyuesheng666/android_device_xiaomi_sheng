@@ -54,11 +54,34 @@ def check_manifest(aapt, apk, identity):
             'static': True, 'priority': 800, 'has_code': False}
 
 
+def check_wifi_overlay(aapt, apk):
+    identity = ('com.android.wifi.resources.overlay.xiaomi.sheng',
+                'com.android.wifi.resources', 'WifiCustomization')
+    manifest = check_manifest(aapt, apk, identity)
+    key = 'bool/config_wifi_connected_mac_randomization_supported'
+    values = run(aapt, 'dump', 'resources', apk)
+    blocks = re.split(r'(?m)^\s*resource 0x[0-9a-f]+ ', values)[1:]
+    matches = [block for block in blocks if block.splitlines()[0].strip() == key]
+    if len(matches) != 1:
+        raise ValueError(f'Expected exactly one {key} resource')
+    entries = re.findall(r'(?m)^\s+\(([^)]*)\)\s+(\S+)\s*$', matches[0])
+    if not entries or ('', 'true') not in entries or any(value != 'true' for _, value in entries):
+        raise ValueError(f'{key}: expected default true and no false overrides, found {entries!r}')
+    return {'manifest': manifest, 'resources': {key: True}, 'overlay_sha256': sha(apk),
+            'scope': 'Wi-Fi RRO content; target is inside APEX, runtime idmap checked separately'}
+
+
 def verify(product, host, target_files=False):
     def artifact(relative):
         partition, filename = relative.split('/', 1)
         return product / (partition.upper() if target_files else partition) / filename
     results = []
+    wifi = {'overlay': 'odm/overlay/WifiResOverlaySheng.apk'}
+    results.append(wifi)
+    try:
+        wifi.update(check_wifi_overlay(host / 'aapt2', artifact(wifi['overlay'])))
+    except (ValueError, OSError) as error:
+        wifi['error'] = str(error)
     legacy = artifact('odm/overlay/FrameworkResOverlaySheng.apk')
     if legacy.exists():
         results.append({'overlay': 'odm/overlay/FrameworkResOverlaySheng.apk',

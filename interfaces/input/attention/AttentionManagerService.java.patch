@@ -1,0 +1,200 @@
+--- a/AttentionManagerService.java
++++ b/AttentionManagerService.java
+@@ -90,6 +90,9 @@
+  * manages.
+  */
+ public class AttentionManagerService extends SystemService {
++    /** Screen timeout checks require fresh AON data, not the previous negative result. */
++    public interface ScreenAttentionRequest {}
++
+     private static final String LOG_TAG = "AttentionManagerService";
+     private static final boolean DEBUG = false;
+ 
+@@ -326,7 +329,8 @@
+             // throttle frequent requests
+             final AttentionCheckCache cache = mAttentionCheckCacheBuffer == null ? null
+                     : mAttentionCheckCacheBuffer.getLast();
+-            if (cache != null && now < cache.mLastComputed + mStaleAfterMillis) {
++            if (!(callbackInternal instanceof ScreenAttentionRequest)
++                    && cache != null && now < cache.mLastComputed + mStaleAfterMillis) {
+                 callbackInternal.onSuccess(cache.mResult, cache.mTimestamp);
+                 return true;
+             }
+@@ -339,16 +343,21 @@
+                 }
+             }
+ 
+-            mCurrentAttentionCheck = new AttentionCheck(callbackInternal, this);
+-
++            final long remaining = timeout - (SystemClock.uptimeMillis() - now);
++            if (remaining <= 0) return false;
++            mCurrentAttentionCheck = new AttentionCheck(callbackInternal, this,
++                    SystemClock.uptimeMillis() + remaining);
++
++            // Include slow service binding in the deadline and scope it to this request.
++            cancelAfterTimeoutLocked(remaining);
+             if (mService != null) {
+                 try {
+-                    // schedule request cancellation if not returned by that point yet
+-                    cancelAfterTimeoutLocked(timeout);
+                     mService.checkAttention(mCurrentAttentionCheck.mIAttentionCallback);
+                     mCurrentAttentionCheck.mIsDispatched = true;
+                 } catch (RemoteException e) {
+                     Slog.e(LOG_TAG, "Cannot call into the AttentionService");
++                    mCurrentAttentionCheck.tryFulfill();
++                    mCurrentAttentionCheck = null;
+                     return false;
+                 }
+             }
+@@ -360,7 +369,8 @@
+     @VisibleForTesting
+     void cancelAttentionCheck(AttentionCallbackInternal callbackInternal) {
+         synchronized (mLock) {
+-            if (!mCurrentAttentionCheck.mCallbackInternal.equals(callbackInternal)) {
++            if (mCurrentAttentionCheck == null
++                    || !mCurrentAttentionCheck.mCallbackInternal.equals(callbackInternal)) {
+                 Slog.w(LOG_TAG, "Cannot cancel a non-current request");
+                 return;
+             }
+@@ -458,8 +468,8 @@
+ 
+     @GuardedBy("mLock")
+     private void cancelAfterTimeoutLocked(long timeout) {
+-        mAttentionHandler.sendEmptyMessageDelayed(AttentionHandler.ATTENTION_CHECK_TIMEOUT,
+-                timeout);
++        mAttentionHandler.sendMessageDelayed(mAttentionHandler.obtainMessage(
++                AttentionHandler.ATTENTION_CHECK_TIMEOUT, mCurrentAttentionCheck), timeout);
+     }
+ 
+     private static String getServiceConfigPackage(Context context) {
+@@ -644,18 +654,26 @@
+         private final IAttentionCallback mIAttentionCallback;
+ 
+         private boolean mIsDispatched;
+-        private boolean mIsFulfilled;
++        private volatile boolean mIsFulfilled;
++        private final long mDeadline;
+ 
+         AttentionCheck(AttentionCallbackInternal callbackInternal,
+                 AttentionManagerService service) {
++            this(callbackInternal, service, Long.MAX_VALUE);
++        }
++
++        AttentionCheck(AttentionCallbackInternal callbackInternal,
++                AttentionManagerService service, long deadline) {
++            mDeadline = deadline;
+             mCallbackInternal = callbackInternal;
+             mIAttentionCallback = new IAttentionCallback.Stub() {
+                 @Override
+                 public void onSuccess(@AttentionSuccessCodes int result, long timestamp) {
+-                    if (mIsFulfilled) {
++                    if (SystemClock.uptimeMillis() >= mDeadline) {
++                        cancelInternal();
+                         return;
+                     }
+-                    mIsFulfilled = true;
++                    if (!tryFulfill()) return;
+                     callbackInternal.onSuccess(result, timestamp);
+                     logStats(result);
+                     service.appendResultToAttentionCacheBuffer(
+@@ -665,10 +683,7 @@
+ 
+                 @Override
+                 public void onFailure(@AttentionFailureCodes int error) {
+-                    if (mIsFulfilled) {
+-                        return;
+-                    }
+-                    mIsFulfilled = true;
++                    if (!tryFulfill()) return;
+                     callbackInternal.onFailure(error);
+                     logStats(error);
+                 }
+@@ -681,9 +696,20 @@
+             };
+         }
+ 
++        // Binder results can race the local timeout/cancel path. Claim completion
++        // once, without holding this monitor while calling into PowerManager.
++        private synchronized boolean tryFulfill() {
++            if (mIsFulfilled) return false;
++            mIsFulfilled = true;
++            return true;
++        }
++
++        void failInternal(int error) {
++            if (tryFulfill()) mCallbackInternal.onFailure(error);
++        }
++
+         void cancelInternal() {
+-            mIsFulfilled = true;
+-            mCallbackInternal.onFailure(ATTENTION_FAILURE_CANCELLED);
++            failInternal(ATTENTION_FAILURE_CANCELLED);
+         }
+ 
+         void dump(IndentingPrintWriter ipw) {
+@@ -807,15 +833,22 @@
+     @GuardedBy("mLock")
+     private void handlePendingCallbackLocked() {
+         if (mCurrentAttentionCheck != null && !mCurrentAttentionCheck.mIsDispatched) {
+-            if (mService != null) {
++            if (SystemClock.uptimeMillis() >= mCurrentAttentionCheck.mDeadline) {
++                final AttentionCheck expired = mCurrentAttentionCheck;
++                mCurrentAttentionCheck = null;
++                expired.cancelInternal();
++            } else if (mService != null) {
+                 try {
+                     mService.checkAttention(mCurrentAttentionCheck.mIAttentionCallback);
+                     mCurrentAttentionCheck.mIsDispatched = true;
+                 } catch (RemoteException e) {
+                     Slog.e(LOG_TAG, "Cannot call into the AttentionService");
++                    mCurrentAttentionCheck.failInternal(ATTENTION_FAILURE_UNKNOWN);
++                    mCurrentAttentionCheck = null;
+                 }
+             } else {
+-                mCurrentAttentionCheck.mCallbackInternal.onFailure(ATTENTION_FAILURE_UNKNOWN);
++                mCurrentAttentionCheck.failInternal(ATTENTION_FAILURE_UNKNOWN);
++                mCurrentAttentionCheck = null;
+             }
+         }
+         if (mCurrentProximityUpdate != null && mCurrentProximityUpdate.mStartedUpdates) {
+@@ -856,7 +889,9 @@
+                 // Callee is no longer interested in the attention check result - cancel.
+                 case ATTENTION_CHECK_TIMEOUT: {
+                     synchronized (mLock) {
+-                        cancel();
++                        if (msg.obj == mCurrentAttentionCheck && mCurrentAttentionCheck != null) {
++                            cancel();
++                        }
+                     }
+                 }
+                 break;
+@@ -870,10 +905,28 @@
+     @VisibleForTesting
+     @GuardedBy("mLock")
+     void cancel() {
+-        if (mCurrentAttentionCheck.mIsFulfilled) {
++        if (mCurrentAttentionCheck == null || mCurrentAttentionCheck.mIsFulfilled) {
+             if (DEBUG) {
+                 Slog.d(LOG_TAG, "Trying to cancel the check that has been already fulfilled.");
+             }
++            return;
++        }
++
++        if (mCurrentAttentionCheck.mCallbackInternal instanceof ScreenAttentionRequest
++                && mComponentName != null
++                && "com.xiaomi.aon.AonAttentionService".equals(mComponentName.getClassName())) {
++            // MiAON unregisters its listener but never acknowledges cancellation. Retire
++            // the local request too, including one still awaiting a binder connection.
++            final AttentionCheck check = mCurrentAttentionCheck;
++            mCurrentAttentionCheck = null;
++            if (mService != null && check.mIsDispatched) {
++                try {
++                    mService.cancelAttentionCheck(check.mIAttentionCallback);
++                } catch (RemoteException e) {
++                    Slog.w(LOG_TAG, "AON disconnected while cancelling", e);
++                }
++            }
++            check.cancelInternal();
+             return;
+         }
+ 

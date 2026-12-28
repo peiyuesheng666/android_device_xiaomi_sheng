@@ -1,0 +1,20 @@
+--- a/cmd/soong_build/main.go
++++ b/cmd/soong_build/main.go
+@@ -22,6 +22,7 @@
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
++	"runtime/debug"
+ 	"strings"
+ 	"time"
+ 
+@@ -314,6 +315,9 @@
+ }
+ 
+ func main() {
++	// Host-only sheng private build: collect earlier instead of exhausting WSL.
++	debug.SetGCPercent(25)
++	debug.SetMemoryLimit(12 << 30)
+ 	flag.Parse()
+ 
+ 	if cmdlineArgs.Memprofile == "" {
