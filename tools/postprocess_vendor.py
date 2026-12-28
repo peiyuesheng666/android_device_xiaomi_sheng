@@ -200,6 +200,19 @@ def postprocess_vendor(vendor: Path, *, qti_candidate=False):
                     'shared_libs: [\n                "' + dependency + '",')
         text = text[:start] + section + text[end:]
     bp.write_text(install_cacert_runtime(install_qti_audio_bootstrap(install_qti_bootstrap(text))))
+    # Drop the broken Xiaomi audio include when the file is absent from vendor,
+    # otherwise MediaCodecsXmlParser aborts media_codecs_kalama.xml and hides
+    # c2.qti.hevc.encoder / hevc.decoder / vp9 / av1 / heic from MediaCodecList.
+    kalama_xml = vendor / 'proprietary/vendor/etc/media_codecs_kalama.xml'
+    mi_audio_xml = vendor / 'proprietary/vendor/etc/media_codecs_mi_c2_audio.xml'
+    if kalama_xml.is_file() and not mi_audio_xml.is_file():
+        missing_inc = '    <Include href="media_codecs_mi_c2_audio.xml" />\n'
+        xml_text = kalama_xml.read_text()
+        if missing_inc in xml_text:
+            updated = xml_text.replace(missing_inc, '', 1)
+            import xml.etree.ElementTree as ET
+            ET.fromstring(updated)
+            kalama_xml.write_text(updated)
 
 if __name__ == '__main__':
     import argparse
