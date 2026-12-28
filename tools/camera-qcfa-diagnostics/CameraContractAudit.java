@@ -30,6 +30,19 @@ public final class CameraContractAudit {
     CameraCharacteristics c = manager.getCameraCharacteristics(id);
     Integer role = c.get(new CameraCharacteristics.Key<Integer>("com.xiaomi.cameraid.role.cameraId", Integer.class));
     System.out.println("CAMERA " + id + " ROLE " + role + " CAPS " + Arrays.toString(c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)));
+    System.out.println("SENSOR " + id + " FACING " + c.get(CameraCharacteristics.LENS_FACING)
+      + " ORIENTATION " + c.get(CameraCharacteristics.SENSOR_ORIENTATION)
+      + " PIXEL_ARRAY " + c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+      + " ACTIVE_ARRAY " + c.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+      + " JPEG_BUDGET " + c.get(new CameraCharacteristics.Key<Integer>("android.jpeg.maxSize", Integer.class)));
+    android.hardware.camera2.params.DynamicRangeProfiles profiles =
+      c.get(CameraCharacteristics.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES);
+    System.out.println("DYNAMIC_RANGE " + id + " " + (profiles == null ? "null" : profiles.getSupportedProfiles()));
+    StreamConfigurationMap maximum = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION);
+    for (int format : new int[]{35,256}) {
+      System.out.println("MAX_RES_OUTPUT " + id + " FORMAT " + format + " SIZES "
+        + (maximum == null ? "null" : Arrays.toString(maximum.getOutputSizes(format))));
+    }
     int[] declared = c.get(new CameraCharacteristics.Key<int[]>("xiaomi.scaler.availableStreamConfigurations", int[].class));
     if (declared != null && declared.length % 4 == 0) {
      for (int i=0; i<declared.length; i+=4) {

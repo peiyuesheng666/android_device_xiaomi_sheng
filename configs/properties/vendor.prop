@@ -90,6 +90,7 @@ ro.bluetooth.a2dp_offload.supported=true
 camera.disable_zsl_mode=true
 persist.sys.miui.camera.version=3.0
 ro.camera.enableCamera1MaxZsl=1
+# Bridge stock ODM CamX metadata for 60fps, 50MP/QCFA, and HLG10/P010 Ultra HDR.
 ro.hardware.camera=sheng
 vendor.camera.aux.packagelist=com.android.camera,org.lineageos.aperture,org.lineageos.aperture.dev
 
