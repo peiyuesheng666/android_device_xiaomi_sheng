@@ -50,4 +50,5 @@ mmd.zram.recompression.algorithm=zstd
 mmd.zram.recompression.huge.enabled=false
 mmd.zram.writeback.enabled=false
 
-# RIL
+# RIL (sheng is Wi-Fi-only)
+ro.radio.noril=yes
