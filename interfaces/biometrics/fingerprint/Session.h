@@ -75,6 +75,8 @@ class Session : public BnSession {
     binder_status_t linkToDeath(AIBinder* binder);
     int openUserGroup();
     bool isClosed();
+    void markClientDead();
+    bool ensureOpenForOp(const char* op);
     void notify(const fingerprint_msg_t* msg);
 
   private:
@@ -84,6 +86,7 @@ class Session : public BnSession {
     fingerprint_device_t* mDevice;
     LockoutTracker mLockoutTracker;
     std::atomic_bool mClosed = false;
+    std::atomic_bool mClientDead = false;
 
     // static ndk::ScopedAStatus ErrorFilter(int32_t error);
     static Error VendorErrorFilter(int32_t error, int32_t* vendorCode);

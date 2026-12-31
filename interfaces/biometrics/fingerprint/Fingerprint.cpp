@@ -213,8 +213,9 @@ std::vector<SensorLocation> Fingerprint::getSensorLocations() {
 
 void Fingerprint::notify(const fingerprint_msg_t* msg) {
     Fingerprint* thisPtr = sInstance;
+    const int msgType = msg ? static_cast<int>(msg->type) : -1;
     if (thisPtr == nullptr) {
-        ALOGE("Receiving callbacks before a session is opened.");
+        ALOGE("Receiving callbacks before a session is opened. reason=sInstance_null type=%d", msgType);
         return;
     }
 
@@ -223,8 +224,13 @@ void Fingerprint::notify(const fingerprint_msg_t* msg) {
         std::lock_guard<std::mutex> lock(thisPtr->mSessionMutex);
         session = thisPtr->mSession;
     }
-    if (session == nullptr || session->isClosed()) {
-        ALOGE("Receiving callbacks before a session is opened.");
+    if (session == nullptr) {
+        ALOGE("Receiving callbacks before a session is opened. reason=mSession_null type=%d", msgType);
+        return;
+    }
+    if (session->isClosed()) {
+        ALOGE("Receiving callbacks before a session is opened. reason=mSession_closed session=%p type=%d",
+              session.get(), msgType);
         return;
     }
     session->notify(msg);
@@ -271,15 +277,20 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t /*sensorId*/, int32_t user
     {
         std::lock_guard<std::mutex> lock(mSessionMutex);
         if (mSession != nullptr && !mSession->isClosed()) {
+            ALOGW("createSession: rejected existing open session=%p userId=%d", mSession.get(), userId);
             return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
         }
         // Publish the complete Session before any vendor call. Some legacy FPC
         // implementations emit a callback synchronously from set_active_group().
+        ALOGI("createSession: publishing session=%p userId=%d prev=%p",
+              session.get(), userId, mSession.get());
         mSession = session;
         *out = session;
     }
 
     const binder_status_t linkStatus = session->linkToDeath(cb->asBinder().get());
+    ALOGI("createSession: linkToDeath session=%p status=%d",
+          session.get(), static_cast<int>(linkStatus));
     if (linkStatus != STATUS_OK) {
         session->close();
         std::lock_guard<std::mutex> lock(mSessionMutex);
@@ -289,6 +300,7 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t /*sensorId*/, int32_t user
     }
 
     const int ret = session->openUserGroup();
+    ALOGI("createSession: openUserGroup session=%p ret=%d", session.get(), ret);
     if (ret != 0) {
         session->close();
         std::lock_guard<std::mutex> lock(mSessionMutex);

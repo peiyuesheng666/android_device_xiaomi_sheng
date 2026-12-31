@@ -18,9 +18,34 @@ namespace aidl::android::hardware::biometrics::fingerprint {
 void onClientDeath(void* cookie) {
     ALOGI("FingerprintService has died");
     Session* session = static_cast<Session*>(cookie);
-    if (session && !session->isClosed()) {
-        session->close();
+    if (session) {
+        session->markClientDead();
+        if (!session->isClosed()) {
+            session->close();
+        }
     }
+}
+
+void Session::markClientDead() {
+    mClientDead.store(true, std::memory_order_release);
+}
+
+bool Session::ensureOpenForOp(const char* op) {
+    if (!mClosed.load(std::memory_order_acquire)) {
+        return true;
+    }
+    if (mClientDead.load(std::memory_order_acquire) || mDevice == nullptr || mCb == nullptr) {
+        ALOGW("Session::%s cannot revive session=%p dead=%d dev=%p cb=%p",
+              op, this, mClientDead.load(std::memory_order_acquire) ? 1 : 0, mDevice, mCb.get());
+        return false;
+    }
+    ALOGW("Session::%s reviving prematurely-closed live session=%p", op, this);
+    mClosed.store(false, std::memory_order_release);
+    const int grpRet = openUserGroup();
+    if (grpRet != 0) {
+        ALOGW("Session::%s openUserGroup on revive returned %d", op, grpRet);
+    }
+    return true;
 }
 
 Session::Session(fingerprint_device_t* device, UdfpsHandler* udfpsHandler, int userId,
@@ -77,6 +102,13 @@ ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
 
 ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
                                    std::shared_ptr<ICancellationSignal>* out) {
+    ALOGI("Session::enroll session=%p mClosed=%d mDevice=%p",
+          this, mClosed.load(std::memory_order_acquire) ? 1 : 0, mDevice);
+    if (!ensureOpenForOp("enroll")) {
+        if (mCb != nullptr) mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        *out = SharedRefBase::make<CancellationSignal>(this);
+        return ndk::ScopedAStatus::ok();
+    }
     hw_auth_token_t authToken;
     translate(hat, authToken);
 #ifndef IMPL_V2
@@ -95,6 +127,13 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
 
 ndk::ScopedAStatus Session::authenticate(int64_t operationId,
                                          std::shared_ptr<ICancellationSignal>* out) {
+    ALOGI("Session::authenticate session=%p mClosed=%d mDevice=%p",
+          this, mClosed.load(std::memory_order_acquire) ? 1 : 0, mDevice);
+    if (!ensureOpenForOp("authenticate")) {
+        if (mCb != nullptr) mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        *out = SharedRefBase::make<CancellationSignal>(this);
+        return ndk::ScopedAStatus::ok();
+    }
     checkSensorLockout();
 #ifndef IMPL_V2
     int error = mDevice->authenticate(mDevice, operationId, mUserId);
@@ -266,8 +305,24 @@ ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
 }
 
 ndk::ScopedAStatus Session::cancel() {
-    if (mClosed.load(std::memory_order_acquire) || mDevice == nullptr) {
+    const bool closed = mClosed.load(std::memory_order_acquire);
+    const bool dead = mClientDead.load(std::memory_order_acquire);
+    ALOGI("Session::cancel session=%p mClosed=%d dead=%d mDevice=%p", this, closed ? 1 : 0, dead ? 1 : 0, mDevice);
+    if (dead || mDevice == nullptr) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+    if (closed) {
+        ALOGW("Session::cancel forcing vendor cancel + Error::CANCELED on closed live session=%p", this);
+        mEnumeration.abort();
+        if (mUdfpsHandler) mUdfpsHandler->cancel();
+        int ret = mDevice->cancel(mDevice);
+        if (ret != 0) {
+            ALOGW("vendor cancel (closed session) returned %d", ret);
+        }
+        if (mCb != nullptr) {
+            mCb->onError(Error::CANCELED, 0 /* vendorCode */);
+        }
+        return ndk::ScopedAStatus::ok();
     }
     mEnumeration.abort();
     if (mUdfpsHandler) {
@@ -275,17 +330,19 @@ ndk::ScopedAStatus Session::cancel() {
     }
 
     int ret = mDevice->cancel(mDevice);
-
-    if (ret == 0) {
-        mCb->onError(Error::CANCELED, 0 /* vendorCode */);
-        return ndk::ScopedAStatus::ok();
+    if (ret != 0) {
+        ALOGW("vendor cancel returned %d; emitting Error::CANCELED to avoid scheduler hang", ret);
     }
-
-    return ndk::ScopedAStatus::fromServiceSpecificError(ret);
+    if (mCb != nullptr) {
+        mCb->onError(Error::CANCELED, 0 /* vendorCode */);
+    }
+    return ret == 0 ? ndk::ScopedAStatus::ok() : ndk::ScopedAStatus::fromServiceSpecificError(ret);
 }
 
 ndk::ScopedAStatus Session::close() {
-    if (mClosed.exchange(true, std::memory_order_acq_rel)) {
+    const bool wasClosed = mClosed.exchange(true, std::memory_order_acq_rel);
+    ALOGI("Session::close session=%p wasClosed=%d", this, wasClosed ? 1 : 0);
+    if (wasClosed) {
         return ndk::ScopedAStatus::ok();
     }
     mEnumeration.close();
