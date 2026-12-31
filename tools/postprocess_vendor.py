@@ -213,6 +213,16 @@ def postprocess_vendor(vendor: Path, *, qti_candidate=False):
             import xml.etree.ElementTree as ET
             ET.fromstring(updated)
             kalama_xml.write_text(updated)
+    # Defer QTI video C2 HAL until late_start so video device nodes and
+    # ro.media.xml_variant.codecs are ready before media.hwcodec registers.
+    c2_rc = vendor / 'proprietary/vendor/etc/init/vendor.qti.media.c2@1.0-service.rc'
+    if c2_rc.is_file():
+        rc_text = c2_rc.read_text()
+        if '\n    class hal\n' in rc_text:
+            rc_updated = rc_text.replace('\n    class hal\n', '\n    class late_start\n', 1)
+            if not rc_updated.endswith('\n'):
+                rc_updated += '\n'
+            c2_rc.write_text(rc_updated)
 
 if __name__ == '__main__':
     import argparse
